@@ -1,0 +1,1545 @@
+// Prisma schema for the cloud database (PostgreSQL 16+).
+// Source: docs/DATABASE_SCHEMA.md §2–§11. Wire/DTO names and conventions: API_SPECIFICATION.md §1.2, ADR-53.
+//
+// Tables, columns, composite foreign keys, unique constraints and regular indexes are declared here.
+// Hand-written SQL that Prisma cannot express lives in prisma/migrations: check constraints on
+// enumerations, Row Level Security policies, partial/expression/trigram indexes (DATABASE_SCHEMA §12, §15).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String @id @db.Uuid @map("id")
+  email            String? @unique @db.Citext @map("email")
+  phone            String? @unique @map("phone")
+  passwordHash     String? @map("password_hash")
+  name             String @map("name")
+  locale           String @default("my") @map("locale")
+  status           String @map("status")
+  failedLoginCount Int @default(0) @map("failed_login_count")
+  lockedUntil      DateTime? @db.Timestamptz(6) @map("locked_until")
+  createdAt        DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt        DateTime @db.Timestamptz(6) @map("updated_at")
+
+  organizationMembers OrganizationMember[]
+  userSessions UserSession[]
+  passwordResetTokens PasswordResetToken[]
+  platformAdmins PlatformAdmin[]
+  @@map("users")
+}
+
+model Organization {
+  id               String @id @db.Uuid @map("id")
+  name             String @map("name")
+  currencyCode     String @default("MMK") @db.Char(3) @map("currency_code")
+  currencyExponent Int @default(0) @db.SmallInt @map("currency_exponent")
+  defaultLocale    String @default("my") @map("default_locale")
+  status           String @map("status")
+  version          Int @default(1) @map("version")
+  createdAt        DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt        DateTime @db.Timestamptz(6) @map("updated_at")
+  deletedAt        DateTime? @db.Timestamptz(6) @map("deleted_at")
+  @@map("organizations")
+}
+
+model Branch {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  code           String @map("code")
+  name           String @map("name")
+  address        String? @map("address")
+  phone          String? @map("phone")
+  timeZone       String @default("Asia/Yangon") @map("time_zone")
+  isActive       Boolean @map("is_active")
+
+  userRoles UserRole[]
+  staffInvitations StaffInvitation[]
+  branchSettings BranchSetting[]
+  devices Device[]
+  productPrices ProductPrice[]
+  inventory Inventory[]
+  transfersFrom StockTransfer[] @relation("TransferFrom")
+  transfersTo StockTransfer[] @relation("TransferTo")
+  purchases Purchase[]
+  syncConflicts SyncConflict[]
+  quarantinedOperations QuarantinedOperation[]
+
+  @@unique([organizationId, code])
+  @@unique([organizationId, id])
+  @@map("branches")
+}
+
+model OrganizationMember {
+  id                 String @id @db.Uuid @map("id")
+  organizationId     String @db.Uuid @map("organization_id")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt          DateTime @db.Timestamptz(6) @map("updated_at")
+  version            Int @default(1) @map("version")
+  deletedAt          DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy          String? @db.Uuid @map("created_by")
+  updatedBy          String? @db.Uuid @map("updated_by")
+  lastSeq            BigInt? @map("last_seq")
+  userId             String @db.Uuid @map("user_id")
+  displayName        String @map("display_name")
+  pinVerifier        String @map("pin_verifier")
+  status             String @map("status")
+  permissionsVersion Int @map("permissions_version")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  userRoles UserRole[]
+
+  @@unique([organizationId, userId])
+  @@unique([organizationId, id])
+  @@map("organization_members")
+}
+
+model Role {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  name           String @map("name")
+  isSystem       Boolean @map("is_system")
+
+  rolePermissions RolePermission[]
+  userRoles UserRole[]
+  staffInvitations StaffInvitation[]
+
+  @@unique([organizationId, id])
+  @@map("roles")
+}
+
+model Permission {
+  id          String @id @db.Uuid @map("id")
+  code        String @unique @map("code")
+  description String @map("description")
+
+  rolePermissions RolePermission[]
+  @@map("permissions")
+}
+
+model RolePermission {
+  organizationId String @db.Uuid @map("organization_id")
+  roleId         String @db.Uuid @map("role_id")
+  permissionId   String @db.Uuid @map("permission_id")
+
+  role Role @relation(fields: [organizationId, roleId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  memberId       String @db.Uuid @map("member_id")
+  roleId         String @db.Uuid @map("role_id")
+  branchId       String? @db.Uuid @map("branch_id")
+
+  member OrganizationMember @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  role Role @relation(fields: [organizationId, roleId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  branch Branch? @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("user_roles")
+}
+
+model StaffInvitation {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  emailOrPhone   String @map("email_or_phone")
+  roleId         String @db.Uuid @map("role_id")
+  branchId       String? @db.Uuid @map("branch_id")
+  tokenHash      String @map("token_hash")
+  expiresAt      DateTime @db.Timestamptz(6) @map("expires_at")
+  acceptedAt     DateTime? @db.Timestamptz(6) @map("accepted_at")
+
+  role Role @relation(fields: [organizationId, roleId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  branch Branch? @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("staff_invitations")
+}
+
+model UserSession {
+  id               String @id @db.Uuid @map("id")
+  userId           String @db.Uuid @map("user_id")
+  refreshTokenHash String @unique @map("refresh_token_hash")
+  familyId         String @db.Uuid @map("family_id")
+  expiresAt        DateTime @db.Timestamptz(6) @map("expires_at")
+  rotatedAt        DateTime? @db.Timestamptz(6) @map("rotated_at")
+  revokedAt        DateTime? @db.Timestamptz(6) @map("revoked_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@map("user_sessions")
+}
+
+model PasswordResetToken {
+  id        String @id @db.Uuid @map("id")
+  userId    String @db.Uuid @map("user_id")
+  tokenHash String @unique @map("token_hash")
+  expiresAt DateTime @db.Timestamptz(6) @map("expires_at")
+  usedAt    DateTime? @db.Timestamptz(6) @map("used_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@map("password_reset_tokens")
+}
+
+model DeviceChallenge {
+  id        String @id @db.Uuid @map("id")
+  deviceId  String @db.Uuid @map("device_id")
+  purpose   String @map("purpose")
+  nonceHash String @unique @map("nonce_hash")
+  expiresAt DateTime @db.Timestamptz(6) @map("expires_at")
+  usedAt    DateTime? @db.Timestamptz(6) @map("used_at")
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@map("device_challenges")
+}
+
+model IdempotencyKey {
+  id          String @id @db.Uuid @map("id")
+  scope       String @map("scope")
+  key         String @map("key")
+  requestHash Bytes @map("request_hash")
+  statusCode  Int? @map("status_code")
+  response    Json? @db.JsonB @map("response")
+  expiresAt   DateTime @db.Timestamptz(6) @map("expires_at")
+
+  @@unique([scope, key])
+  @@map("idempotency_keys")
+}
+
+model OrganizationSetting {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  key            String @map("key")
+  value          Json @db.JsonB @map("value")
+
+  @@unique([organizationId, key])
+  @@unique([organizationId, id])
+  @@map("organization_settings")
+}
+
+model BranchSetting {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  branchId       String @db.Uuid @map("branch_id")
+  key            String @map("key")
+  value          Json @db.JsonB @map("value")
+
+  branch Branch @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, branchId, key])
+  @@unique([organizationId, id])
+  @@map("branch_settings")
+}
+
+model Device {
+  id                 String @id @db.Uuid @map("id")
+  organizationId     String @db.Uuid @map("organization_id")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId           String @db.Uuid @map("branch_id")
+  installationId     String @db.Uuid @map("installation_id")
+  deviceCode         String @map("device_code")
+  name               String @map("name")
+  publicKey          Json @db.JsonB @map("public_key")
+  platform           String @map("platform")
+  appVersion         String @map("app_version")
+  status             String @map("status")
+  registeredBy       String @db.Uuid @map("registered_by")
+  revokedAt          DateTime? @db.Timestamptz(6) @map("revoked_at")
+  replacedByDeviceId String? @db.Uuid @map("replaced_by_device_id")
+  lastSeenAt         DateTime? @db.Timestamptz(6) @map("last_seen_at")
+  accessMode         String @default("FULL") @map("access_mode")
+  pushOnlySince      DateTime? @db.Timestamptz(6) @map("push_only_since")
+
+  branch Branch @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  deviceChallenges DeviceChallenge[]
+  deviceSessions DeviceSession[]
+  deviceAuthorizations DeviceAuthorization[]
+  syncState DeviceSyncState[]
+  syncOperations SyncOperation[]
+  syncBatches SyncBatch[]
+  syncRejections SyncRejection[]
+  syncConflicts SyncConflict[]
+  quarantinedOperations QuarantinedOperation[]
+  bootstrapSessions BootstrapSession[]
+
+  @@unique([organizationId, branchId, deviceCode])
+  @@unique([organizationId, id])
+  @@map("devices")
+}
+
+model DeviceSession {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  deviceId       String @db.Uuid @map("device_id")
+  tokenJti       String @unique @db.Uuid @map("token_jti")
+  issuedAt       DateTime @db.Timestamptz(6) @map("issued_at")
+  expiresAt      DateTime @db.Timestamptz(6) @map("expires_at")
+  ip             String @map("ip")
+
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("device_sessions")
+}
+
+model DeviceAuthorization {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  deviceId       String @db.Uuid @map("device_id")
+  action         String @map("action")
+  actorMemberId  String @db.Uuid @map("actor_member_id")
+  reason         String? @map("reason")
+
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("device_authorizations")
+}
+
+model DeviceSyncState {
+  organizationId    String @db.Uuid @map("organization_id")
+  deviceId          String @db.Uuid @map("device_id")
+  lastDeviceSeq     BigInt @map("last_device_seq")
+  pulledSeq         BigInt @map("pulled_seq")
+  lastPushAt        DateTime? @db.Timestamptz(6) @map("last_push_at")
+  lastPullAt        DateTime? @db.Timestamptz(6) @map("last_pull_at")
+  storageUsageBytes BigInt @map("storage_usage_bytes")
+  storageQuotaBytes BigInt @map("storage_quota_bytes")
+  pendingCount      Int @map("pending_count")
+  rejectedCount     Int @map("rejected_count")
+  clockOffsetMs     Int @map("clock_offset_ms")
+  payloadVersion    Int @map("payload_version")
+  bootstrapStatus   String @map("bootstrap_status")
+  updatedAt         DateTime @db.Timestamptz(6) @map("updated_at")
+
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([organizationId, deviceId])
+  @@map("device_sync_states")
+}
+
+model Unit {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  code           String @map("code")
+  nameEn         String @map("name_en")
+  nameMy         String? @map("name_my")
+  allowsFraction Boolean @map("allows_fraction")
+
+  variantsWithBaseUnit ProductVariant[]
+  productUnits ProductUnit[]
+
+  @@unique([organizationId, id])
+  @@map("units")
+}
+
+model TaxRate {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  name           String @map("name")
+  rateBp         Int @map("rate_bp")
+  isInclusive    Boolean @map("is_inclusive")
+  isActive       Boolean @map("is_active")
+
+  products Product[]
+
+  @@unique([organizationId, id])
+  @@map("tax_rates")
+}
+
+model ProductCategory {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  parentId       String? @db.Uuid @map("parent_id")
+  name           String @map("name")
+  nameAlt        String? @map("name_alt")
+  sortOrder      Int @map("sort_order")
+
+  parent ProductCategory? @relation("CategoryTree", fields: [organizationId, parentId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  children ProductCategory[] @relation("CategoryTree")
+  products Product[]
+
+  @@unique([organizationId, id])
+  @@map("product_categories")
+}
+
+model Product {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  categoryId     String? @db.Uuid @map("category_id")
+  name           String @map("name")
+  nameAlt        String? @map("name_alt")
+  description    String? @map("description")
+  taxRateId      String? @db.Uuid @map("tax_rate_id")
+  trackStock     Boolean @default(true) @map("track_stock")
+  isActive       Boolean @default(true) @map("is_active")
+
+  category ProductCategory? @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  taxRate TaxRate? @relation(fields: [organizationId, taxRateId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  images ProductImage[]
+  variants ProductVariant[]
+
+  @@unique([organizationId, id])
+  @@map("products")
+}
+
+model ProductImage {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  productId      String @db.Uuid @map("product_id")
+  objectKey      String @map("object_key")
+  sha256         String @map("sha256")
+  contentType    String @map("content_type")
+  sizeBytes      Int @map("size_bytes")
+  width          Int @map("width")
+  height         Int @map("height")
+  sortOrder      Int @map("sort_order")
+
+  product Product @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, productId, sortOrder])
+  @@unique([organizationId, id])
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id                String @id @db.Uuid @map("id")
+  organizationId    String @db.Uuid @map("organization_id")
+  createdAt         DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt         DateTime @db.Timestamptz(6) @map("updated_at")
+  version           Int @default(1) @map("version")
+  deletedAt         DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy         String? @db.Uuid @map("created_by")
+  updatedBy         String? @db.Uuid @map("updated_by")
+  lastSeq           BigInt? @map("last_seq")
+  productId         String @db.Uuid @map("product_id")
+  name              String @map("name")
+  sku               String? @map("sku")
+  baseUnitId        String @db.Uuid @map("base_unit_id")
+  standardCost      BigInt? @map("standard_cost")
+  lowStockThreshold Decimal? @db.Decimal(14, 3) @map("low_stock_threshold")
+  isDefault         Boolean @map("is_default")
+  isActive          Boolean @map("is_active")
+
+  product Product @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  baseUnit Unit @relation(fields: [organizationId, baseUnitId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  units ProductUnit[]
+  barcodes ProductBarcode[]
+  prices ProductPrice[]
+  saleItems SaleItem[]
+  inventory Inventory[]
+  inventoryMovements InventoryMovement[]
+  stockAdjustmentItems StockAdjustmentItem[]
+  stockTransferItems StockTransferItem[]
+  purchaseItems PurchaseItem[]
+
+  @@index([organizationId, productId])
+  @@index([organizationId, sku])
+  @@unique([organizationId, id])
+  @@map("product_variants")
+}
+
+model ProductUnit {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  variantId      String @db.Uuid @map("variant_id")
+  unitId         String @db.Uuid @map("unit_id")
+  factor         Decimal @db.Decimal(14, 3) @map("factor")
+  isBase         Boolean @map("is_base")
+
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  unit Unit @relation(fields: [organizationId, unitId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  barcodes ProductBarcode[]
+  prices ProductPrice[]
+  saleItems SaleItem[]
+  purchaseItems PurchaseItem[]
+
+  @@unique([organizationId, variantId, unitId])
+  @@unique([organizationId, id])
+  @@map("product_units")
+}
+
+model ProductBarcode {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  variantId      String @db.Uuid @map("variant_id")
+  productUnitId  String? @db.Uuid @map("product_unit_id")
+  code           String @map("code")
+
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  productUnit ProductUnit? @relation(fields: [organizationId, productUnitId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, code])
+  @@unique([organizationId, id])
+  @@map("product_barcodes")
+}
+
+model ProductPrice {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  variantId      String @db.Uuid @map("variant_id")
+  productUnitId  String @db.Uuid @map("product_unit_id")
+  priceType      String @map("price_type")
+  branchId       String? @db.Uuid @map("branch_id")
+  amount         BigInt @map("amount")
+
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  productUnit ProductUnit @relation(fields: [organizationId, productUnitId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  branch Branch? @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("product_prices")
+}
+
+model Customer {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  name           String @map("name")
+  phone          String? @map("phone")
+  note           String? @map("note")
+  creditLimit    BigInt? @map("credit_limit")
+  balance        BigInt @default(0) @map("balance")
+
+  addresses CustomerAddress[]
+  transactions CustomerTransaction[]
+  payments CustomerPayment[]
+  sales Sale[]
+
+  @@index([organizationId, phone])
+  @@unique([organizationId, id])
+  @@map("customers")
+}
+
+model CustomerAddress {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  customerId     String @db.Uuid @map("customer_id")
+  label          String? @map("label")
+  address        String @map("address")
+
+  customer Customer @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("customer_addresses")
+}
+
+model CustomerTransaction {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  customerId     String @db.Uuid @map("customer_id")
+  type           String @map("type")
+  amount         BigInt @map("amount")
+  refType        String? @map("ref_type")
+  refId          String? @db.Uuid @map("ref_id")
+  reason         String? @map("reason")
+  approvedBy     String? @db.Uuid @map("approved_by")
+
+  customer Customer @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, customerId, occurredAt])
+  @@unique([organizationId, id])
+  @@map("customer_transactions")
+}
+
+model CustomerPayment {
+  id                 String @id @db.Uuid @map("id")
+  organizationId     String @db.Uuid @map("organization_id")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId           String @db.Uuid @map("branch_id")
+  deviceId           String? @db.Uuid @map("device_id")
+  createdBy          String @db.Uuid @map("created_by")
+  occurredAt         DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate       DateTime @db.Date @map("business_date")
+  opId               String @db.Uuid @map("op_id")
+  customerId         String @db.Uuid @map("customer_id")
+  method             String @map("method")
+  amount             BigInt @map("amount")
+  verificationStatus String @map("verification_status")
+  reference          String? @map("reference")
+  cashSessionId      String? @db.Uuid @map("cash_session_id")
+  note               String? @map("note")
+
+  customer Customer @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  cashSession CashSession? @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, branchId, businessDate])
+  @@unique([organizationId, id])
+  @@map("customer_payments")
+}
+
+model Supplier {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  name           String @map("name")
+  phone          String? @map("phone")
+  note           String? @map("note")
+  balance        BigInt @default(0) @map("balance")
+
+  transactions SupplierTransaction[]
+  payments SupplierPayment[]
+  purchases Purchase[]
+
+  @@index([organizationId, phone])
+  @@unique([organizationId, id])
+  @@map("suppliers")
+}
+
+model SupplierTransaction {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  supplierId     String @db.Uuid @map("supplier_id")
+  type           String @map("type")
+  amount         BigInt @map("amount")
+  refType        String? @map("ref_type")
+  refId          String? @db.Uuid @map("ref_id")
+  reason         String? @map("reason")
+  approvedBy     String? @db.Uuid @map("approved_by")
+
+  supplier Supplier @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, supplierId, occurredAt])
+  @@unique([organizationId, id])
+  @@map("supplier_transactions")
+}
+
+model SupplierPayment {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  supplierId     String @db.Uuid @map("supplier_id")
+  method         String @map("method")
+  amount         BigInt @map("amount")
+  reference      String? @map("reference")
+  cashSessionId  String? @db.Uuid @map("cash_session_id")
+  note           String? @map("note")
+
+  supplier Supplier @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  cashSession CashSession? @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, branchId, businessDate])
+  @@unique([organizationId, id])
+  @@map("supplier_payments")
+}
+
+model Sale {
+  id                 String @id @db.Uuid @map("id")
+  organizationId     String @db.Uuid @map("organization_id")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId           String @db.Uuid @map("branch_id")
+  deviceId           String? @db.Uuid @map("device_id")
+  createdBy          String @db.Uuid @map("created_by")
+  occurredAt         DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate       DateTime @db.Date @map("business_date")
+  opId               String @db.Uuid @map("op_id")
+  receiptNumber      String @map("receipt_number")
+  customerId         String? @db.Uuid @map("customer_id")
+  cashSessionId      String? @db.Uuid @map("cash_session_id")
+  priceType          String @map("price_type")
+  currencyCode       String @map("currency_code")
+  currencyExponent   Int @map("currency_exponent")
+  creditApprovedBy   String? @db.Uuid @map("credit_approved_by")
+  subtotal           BigInt @map("subtotal")
+  lineDiscountTotal  BigInt @map("line_discount_total")
+  orderDiscountTotal BigInt @map("order_discount_total")
+  taxTotal           BigInt @map("tax_total")
+  taxAdded           BigInt @map("tax_added")
+  roundingAmount     BigInt @map("rounding_amount")
+  total              BigInt @map("total")
+  paidTotal          BigInt @map("paid_total")
+  creditAmount       BigInt @map("credit_amount")
+  receiptSnapshot    Json @db.JsonB @map("receipt_snapshot")
+  note               String? @map("note")
+  returnStatus       String @default("NONE") @map("return_status")
+  lastSeq            BigInt @map("last_seq")
+
+  customer Customer? @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  cashSession CashSession? @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  items SaleItem[]
+  discounts SaleDiscount[]
+  payments SalePayment[]
+  returns SaleReturn[]
+
+  @@index([organizationId, branchId, businessDate])
+  @@index([organizationId, receiptNumber])
+  @@index([organizationId, customerId])
+  @@unique([organizationId, id])
+  @@map("sales")
+}
+
+model SaleItem {
+  id                 String @id @db.Uuid @map("id")
+  organizationId     String @db.Uuid @map("organization_id")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  saleId             String @db.Uuid @map("sale_id")
+  lineNo             Int @map("line_no")
+  variantId          String @db.Uuid @map("variant_id")
+  productUnitId      String @db.Uuid @map("product_unit_id")
+  productName        String @map("product_name")
+  variantName        String @map("variant_name")
+  sku                String? @map("sku")
+  barcode            String? @map("barcode")
+  unitName           String @map("unit_name")
+  unitFactor         Decimal @db.Decimal(14, 3) @map("unit_factor")
+  quantity           Decimal @db.Decimal(14, 3) @map("quantity")
+  unitPrice          BigInt @map("unit_price")
+  unitCost           Decimal? @db.Decimal(19, 4) @map("unit_cost")
+  grossAmount        BigInt @map("gross_amount")
+  discountAmount     BigInt @map("discount_amount")
+  orderDiscountShare BigInt @map("order_discount_share")
+  taxRateBp          Int @map("tax_rate_bp")
+  taxInclusive       Boolean @map("tax_inclusive")
+  taxAmount          BigInt @map("tax_amount")
+  netTotal           BigInt @map("net_total")
+
+  sale Sale @relation(fields: [organizationId, saleId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  productUnit ProductUnit @relation(fields: [organizationId, productUnitId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  discounts SaleDiscount[]
+  returnItems SaleReturnItem[]
+
+  @@unique([saleId, lineNo])
+  @@index([saleId])
+  @@index([organizationId, variantId])
+  @@unique([organizationId, id])
+  @@map("sale_items")
+}
+
+model SaleDiscount {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  saleId         String @db.Uuid @map("sale_id")
+  saleItemId     String? @db.Uuid @map("sale_item_id")
+  kind           String @map("kind")
+  value          BigInt @map("value")
+  amount         BigInt @map("amount")
+  limitBp        Int @map("limit_bp")
+  reason         String? @map("reason")
+  approvedBy     String? @db.Uuid @map("approved_by")
+
+  sale Sale @relation(fields: [organizationId, saleId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  saleItem SaleItem? @relation(fields: [organizationId, saleItemId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([saleId])
+  @@unique([organizationId, id])
+  @@map("sale_discounts")
+}
+
+model SalePayment {
+  id                 String @id @db.Uuid @map("id")
+  organizationId     String @db.Uuid @map("organization_id")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  saleId             String @db.Uuid @map("sale_id")
+  method             String @map("method")
+  amount             BigInt @map("amount")
+  tendered           BigInt? @map("tendered")
+  changeGiven        BigInt? @map("change_given")
+  verificationStatus String @map("verification_status")
+  reference          String? @map("reference")
+
+  sale Sale @relation(fields: [organizationId, saleId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([saleId])
+  @@unique([organizationId, id])
+  @@map("sale_payments")
+}
+
+model SaleReturn {
+  id              String @id @db.Uuid @map("id")
+  organizationId  String @db.Uuid @map("organization_id")
+  createdAt       DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId        String @db.Uuid @map("branch_id")
+  deviceId        String? @db.Uuid @map("device_id")
+  createdBy       String @db.Uuid @map("created_by")
+  occurredAt      DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate    DateTime @db.Date @map("business_date")
+  opId            String @db.Uuid @map("op_id")
+  originalSaleId  String @db.Uuid @map("original_sale_id")
+  returnNumber    String @map("return_number")
+  reasonCode      String @map("reason_code")
+  note            String? @map("note")
+  total           BigInt @map("total")
+  creditReduction BigInt @map("credit_reduction")
+  refundTotal     BigInt @map("refund_total")
+  cashSessionId   String? @db.Uuid @map("cash_session_id")
+  approvedBy      String? @db.Uuid @map("approved_by")
+
+  originalSale Sale @relation(fields: [organizationId, originalSaleId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  cashSession CashSession? @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  items SaleReturnItem[]
+  refunds Refund[]
+
+  @@index([organizationId, originalSaleId])
+  @@unique([organizationId, id])
+  @@map("sale_returns")
+}
+
+model SaleReturnItem {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  saleReturnId   String @db.Uuid @map("sale_return_id")
+  saleItemId     String @db.Uuid @map("sale_item_id")
+  quantity       Decimal @db.Decimal(14, 3) @map("quantity")
+  amount         BigInt @map("amount")
+  taxAmount      BigInt @map("tax_amount")
+  restock        Boolean @map("restock")
+
+  saleReturn SaleReturn @relation(fields: [organizationId, saleReturnId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  saleItem SaleItem @relation(fields: [organizationId, saleItemId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("sale_return_items")
+}
+
+model Refund {
+  id                 String @id @db.Uuid @map("id")
+  organizationId     String @db.Uuid @map("organization_id")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId           String @db.Uuid @map("branch_id")
+  deviceId           String? @db.Uuid @map("device_id")
+  createdBy          String @db.Uuid @map("created_by")
+  occurredAt         DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate       DateTime @db.Date @map("business_date")
+  opId               String @db.Uuid @map("op_id")
+  saleReturnId       String @db.Uuid @map("sale_return_id")
+  method             String @map("method")
+  amount             BigInt @map("amount")
+  verificationStatus String @map("verification_status")
+  reference          String? @map("reference")
+  cashSessionId      String? @db.Uuid @map("cash_session_id")
+
+  saleReturn SaleReturn @relation(fields: [organizationId, saleReturnId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  cashSession CashSession? @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("refunds")
+}
+
+model Inventory {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  branchId       String @db.Uuid @map("branch_id")
+  variantId      String @db.Uuid @map("variant_id")
+  quantity       Decimal @default(0) @db.Decimal(14, 3) @map("quantity")
+  averageCost    Decimal? @db.Decimal(19, 4) @map("average_cost")
+  lastSeq        BigInt? @map("last_seq")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+
+  branch Branch @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, branchId, variantId])
+  @@map("inventory")
+}
+
+model InventoryMovement {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  variantId      String @db.Uuid @map("variant_id")
+  quantity       Decimal @db.Decimal(14, 3) @map("quantity")
+  type           String @map("type")
+  unitCost       Decimal? @db.Decimal(19, 4) @map("unit_cost")
+  refType        String? @map("ref_type")
+  refId          String? @db.Uuid @map("ref_id")
+  reason         String? @map("reason")
+
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, branchId, variantId, occurredAt])
+  @@index([refType, refId])
+  @@unique([organizationId, id])
+  @@map("inventory_movements")
+}
+
+model StockAdjustment {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  reasonCode     String @map("reason_code")
+  note           String? @map("note")
+
+  items StockAdjustmentItem[]
+
+  @@unique([organizationId, id])
+  @@map("stock_adjustments")
+}
+
+model StockAdjustmentItem {
+  id                String @id @db.Uuid @map("id")
+  organizationId    String @db.Uuid @map("organization_id")
+  createdAt         DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  stockAdjustmentId String @db.Uuid @map("stock_adjustment_id")
+  variantId         String @db.Uuid @map("variant_id")
+  quantityDelta     Decimal @db.Decimal(14, 3) @map("quantity_delta")
+  expectedQuantity  Decimal @db.Decimal(14, 3) @map("expected_quantity")
+  countedQuantity   Decimal @db.Decimal(14, 3) @map("counted_quantity")
+
+  stockAdjustment StockAdjustment @relation(fields: [organizationId, stockAdjustmentId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("stock_adjustment_items")
+}
+
+model StockTransfer {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  fromBranchId   String @db.Uuid @map("from_branch_id")
+  toBranchId     String @db.Uuid @map("to_branch_id")
+  status         String @map("status")
+  sentAt         DateTime? @db.Timestamptz(6) @map("sent_at")
+  receivedAt     DateTime? @db.Timestamptz(6) @map("received_at")
+
+  fromBranch Branch @relation("TransferFrom", fields: [organizationId, fromBranchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  toBranch Branch @relation("TransferTo", fields: [organizationId, toBranchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  items StockTransferItem[]
+
+  @@unique([organizationId, id])
+  @@map("stock_transfers")
+}
+
+model StockTransferItem {
+  id               String @id @db.Uuid @map("id")
+  organizationId   String @db.Uuid @map("organization_id")
+  createdAt        DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  stockTransferId  String @db.Uuid @map("stock_transfer_id")
+  variantId        String @db.Uuid @map("variant_id")
+  quantitySent     Decimal @db.Decimal(14, 3) @map("quantity_sent")
+  quantityReceived Decimal @db.Decimal(14, 3) @map("quantity_received")
+
+  stockTransfer StockTransfer @relation(fields: [organizationId, stockTransferId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("stock_transfer_items")
+}
+
+model Purchase {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  branchId       String @db.Uuid @map("branch_id")
+  supplierId     String @db.Uuid @map("supplier_id")
+  purchaseNumber String @map("purchase_number")
+  status         String @map("status")
+  orderedAt      DateTime? @db.Timestamptz(6) @map("ordered_at")
+  total          BigInt @map("total")
+  note           String? @map("note")
+  cancelReason   String? @map("cancel_reason")
+
+  branch Branch @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  supplier Supplier @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  items PurchaseItem[]
+  receipts PurchaseReceipt[]
+  payments PurchasePayment[]
+
+  @@unique([organizationId, id])
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id               String @id @db.Uuid @map("id")
+  organizationId   String @db.Uuid @map("organization_id")
+  createdAt        DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  purchaseId       String @db.Uuid @map("purchase_id")
+  variantId        String @db.Uuid @map("variant_id")
+  productUnitId    String @db.Uuid @map("product_unit_id")
+  unitFactor       Decimal @db.Decimal(14, 3) @map("unit_factor")
+  orderedQuantity  Decimal @db.Decimal(14, 3) @map("ordered_quantity")
+  receivedQuantity Decimal @db.Decimal(14, 3) @map("received_quantity")
+  unitCost         BigInt @map("unit_cost")
+  lineTotal        BigInt @map("line_total")
+
+  purchase Purchase @relation(fields: [organizationId, purchaseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  variant ProductVariant @relation(fields: [organizationId, variantId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  productUnit ProductUnit @relation(fields: [organizationId, productUnitId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  receiptItems PurchaseReceiptItem[]
+
+  @@unique([organizationId, id])
+  @@map("purchase_items")
+}
+
+model PurchaseReceipt {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  purchaseId     String @db.Uuid @map("purchase_id")
+  note           String? @map("note")
+
+  purchase Purchase @relation(fields: [organizationId, purchaseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  items PurchaseReceiptItem[]
+
+  @@unique([organizationId, id])
+  @@map("purchase_receipts")
+}
+
+model PurchaseReceiptItem {
+  id                String @id @db.Uuid @map("id")
+  organizationId    String @db.Uuid @map("organization_id")
+  createdAt         DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  purchaseReceiptId String @db.Uuid @map("purchase_receipt_id")
+  purchaseItemId    String @db.Uuid @map("purchase_item_id")
+  quantity          Decimal @db.Decimal(14, 3) @map("quantity")
+  unitCost          BigInt @map("unit_cost")
+
+  purchaseReceipt PurchaseReceipt @relation(fields: [organizationId, purchaseReceiptId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  purchaseItem PurchaseItem @relation(fields: [organizationId, purchaseItemId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("purchase_receipt_items")
+}
+
+model PurchasePayment {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  purchaseId     String @db.Uuid @map("purchase_id")
+  method         String @map("method")
+  amount         BigInt @map("amount")
+  reference      String? @map("reference")
+  cashSessionId  String? @db.Uuid @map("cash_session_id")
+
+  purchase Purchase @relation(fields: [organizationId, purchaseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  cashSession CashSession? @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("purchase_payments")
+}
+
+model ExpenseCategory {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @db.Timestamptz(6) @map("updated_at")
+  version        Int @default(1) @map("version")
+  deletedAt      DateTime? @db.Timestamptz(6) @map("deleted_at")
+  createdBy      String? @db.Uuid @map("created_by")
+  updatedBy      String? @db.Uuid @map("updated_by")
+  lastSeq        BigInt? @map("last_seq")
+  name           String @map("name")
+  nameAlt        String? @map("name_alt")
+  isActive       Boolean @map("is_active")
+
+  expenses Expense[]
+
+  @@unique([organizationId, id])
+  @@map("expense_categories")
+}
+
+model Expense {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  categoryId     String @db.Uuid @map("category_id")
+  amount         BigInt @map("amount")
+  method         String @map("method")
+  note           String? @map("note")
+  cashSessionId  String? @db.Uuid @map("cash_session_id")
+  voidedAt       DateTime? @db.Timestamptz(6) @map("voided_at")
+  voidedBy       String? @db.Uuid @map("voided_by")
+  voidReason     String? @map("void_reason")
+
+  category ExpenseCategory @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  cashSession CashSession? @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([organizationId, branchId, businessDate])
+  @@index([organizationId, categoryId])
+  @@unique([organizationId, id])
+  @@map("expenses")
+}
+
+model CashSession {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  status         String @map("status")
+  openingFloat   BigInt @map("opening_float")
+  closedAt       DateTime? @db.Timestamptz(6) @map("closed_at")
+  closedBy       String? @db.Uuid @map("closed_by")
+  expectedAmount BigInt? @map("expected_amount")
+  countedAmount  BigInt? @map("counted_amount")
+  difference     BigInt? @map("difference")
+  note           String? @map("note")
+  lastSeq        BigInt @map("last_seq")
+
+  customerPayments CustomerPayment[]
+  supplierPayments SupplierPayment[]
+  sales Sale[]
+  saleReturns SaleReturn[]
+  refunds Refund[]
+  purchasePayments PurchasePayment[]
+  expenses Expense[]
+  movements CashMovement[]
+
+  @@index([organizationId, branchId, businessDate])
+  @@unique([organizationId, id])
+  @@map("cash_sessions")
+}
+
+model CashMovement {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String @db.Uuid @map("branch_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  createdBy      String @db.Uuid @map("created_by")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  businessDate   DateTime @db.Date @map("business_date")
+  opId           String @db.Uuid @map("op_id")
+  cashSessionId  String @db.Uuid @map("cash_session_id")
+  type           String @map("type")
+  amount         BigInt @map("amount")
+  refType        String? @map("ref_type")
+  refId          String? @db.Uuid @map("ref_id")
+  note           String? @map("note")
+
+  cashSession CashSession @relation(fields: [organizationId, cashSessionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("cash_movements")
+}
+
+model OrganizationSyncHead {
+  organizationId String @db.Uuid @map("organization_id")
+  lastSeq        BigInt @map("last_seq")
+  syncEpoch      String @db.Uuid @map("sync_epoch")
+
+  @@id([organizationId])
+  @@map("organization_sync_heads")
+}
+
+model ChangeLog {
+  organizationId String @db.Uuid @map("organization_id")
+  seq            BigInt @map("seq")
+  entityType     String @map("entity_type")
+  entityId       String @db.Uuid @map("entity_id")
+  branchId       String? @db.Uuid @map("branch_id")
+  action         String @map("action")
+  changedAt      DateTime @default(now()) @db.Timestamptz(6) @map("changed_at")
+
+  @@id([organizationId, seq, entityType, entityId])
+  @@index([changedAt])
+  @@map("change_log")
+}
+
+model SyncOperation {
+  organizationId String @db.Uuid @map("organization_id")
+  opId           String @db.Uuid @map("op_id")
+  deviceId       String @db.Uuid @map("device_id")
+  deviceSeq      BigInt @map("device_seq")
+  type           String @map("type")
+  payloadVersion Int @map("payload_version")
+  branchId       String @db.Uuid @map("branch_id")
+  payload        Json @db.JsonB @map("payload")
+  payloadHash    Bytes @map("payload_hash")
+  actorMemberId  String @db.Uuid @map("actor_member_id")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  receivedAt     DateTime @db.Timestamptz(6) @map("received_at")
+  status         String @map("status")
+  result         Json? @db.JsonB @map("result")
+  serverSeq      BigInt @map("server_seq")
+  batchId        String @db.Uuid @map("batch_id")
+
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([organizationId, opId])
+  @@unique([deviceId, deviceSeq])
+  @@index([organizationId, deviceId, deviceSeq])
+  @@map("sync_operations")
+}
+
+model SyncBatch {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  deviceId       String @db.Uuid @map("device_id")
+  opCount        Int @map("op_count")
+  appliedCount   Int @map("applied_count")
+  duplicateCount Int @map("duplicate_count")
+  rejectedCount  Int @map("rejected_count")
+  durationMs     Int @map("duration_ms")
+
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("sync_batches")
+}
+
+model SyncRejection {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  deviceId       String @db.Uuid @map("device_id")
+  opId           String @db.Uuid @map("op_id")
+  code           String @map("code")
+  details        Json @db.JsonB @map("details")
+  attempts       Int @map("attempts")
+  resolvedAt     DateTime? @db.Timestamptz(6) @map("resolved_at")
+
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, opId])
+  @@unique([organizationId, id])
+  @@map("sync_rejections")
+}
+
+model SyncConflict {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  branchId       String? @db.Uuid @map("branch_id")
+  opId           String @db.Uuid @map("op_id")
+  deviceId       String @db.Uuid @map("device_id")
+  type           String @map("type")
+  severity       String @map("severity")
+  entityType     String @map("entity_type")
+  entityId       String @db.Uuid @map("entity_id")
+  details        Json @db.JsonB @map("details")
+  status         String @map("status")
+  resolution     Json? @db.JsonB @map("resolution")
+  resolvedBy     String? @db.Uuid @map("resolved_by")
+  resolvedAt     DateTime? @db.Timestamptz(6) @map("resolved_at")
+  lastSeq        BigInt? @map("last_seq")
+
+  branch Branch? @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, id])
+  @@map("sync_conflicts")
+}
+
+model QuarantinedOperation {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  deviceId       String @db.Uuid @map("device_id")
+  branchId       String @db.Uuid @map("branch_id")
+  opId           String @db.Uuid @map("op_id")
+  deviceSeq      BigInt @map("device_seq")
+  envelope       Json @db.JsonB @map("envelope")
+  envelopeHash   Bytes @map("envelope_hash")
+  receivedVia    String @map("received_via")
+  receivedIp     String? @map("received_ip")
+  decision       String @default("PENDING") @map("decision")
+  decidedBy      String? @db.Uuid @map("decided_by")
+  decidedAt      DateTime? @db.Timestamptz(6) @map("decided_at")
+  decisionReason String? @map("decision_reason")
+  result         Json? @db.JsonB @map("result")
+
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  branch Branch @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, deviceId, opId])
+  @@index([organizationId, decision, deviceId, deviceSeq])
+  @@unique([organizationId, id])
+  @@map("quarantined_operations")
+}
+
+model BootstrapSession {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  deviceId       String @db.Uuid @map("device_id")
+  snapshotCursor BigInt @map("snapshot_cursor")
+  manifest       Json @db.JsonB @map("manifest")
+  expiresAt      DateTime @db.Timestamptz(6) @map("expires_at")
+  completedAt    DateTime? @db.Timestamptz(6) @map("completed_at")
+
+  device Device @relation(fields: [organizationId, deviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([expiresAt])
+  @@unique([organizationId, id])
+  @@map("bootstrap_sessions")
+}
+
+model SubscriptionPlan {
+  id              String @id @db.Uuid @map("id")
+  code            String @unique @map("code")
+  name            String @map("name")
+  priceAmount     BigInt @map("price_amount")
+  currencyCode    String @map("currency_code")
+  billingInterval String @map("billing_interval")
+  isPublic        Boolean @map("is_public")
+
+  features SubscriptionFeature[]
+  subscriptions Subscription[] @relation("SubscriptionPlan")
+  scheduledSubscriptions Subscription[] @relation("ScheduledPlan")
+  payments SubscriptionPayment[]
+  @@map("subscription_plans")
+}
+
+model SubscriptionFeature {
+  id     String @id @db.Uuid @map("id")
+  planId String @db.Uuid @map("plan_id")
+  key    String @map("key")
+  value  Json @db.JsonB @map("value")
+
+  plan SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([planId, key])
+  @@map("subscription_features")
+}
+
+model Subscription {
+  id                 String @id @db.Uuid @map("id")
+  organizationId     String @db.Uuid @map("organization_id")
+  createdAt          DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  planId             String @db.Uuid @map("plan_id")
+  status             String @map("status")
+  currentPeriodStart DateTime @db.Timestamptz(6) @map("current_period_start")
+  currentPeriodEnd   DateTime @db.Timestamptz(6) @map("current_period_end")
+  trialEndsAt        DateTime? @db.Timestamptz(6) @map("trial_ends_at")
+  cancelAtPeriodEnd  Boolean @map("cancel_at_period_end")
+  scheduledPlanId    String? @db.Uuid @map("scheduled_plan_id")
+  overrides          Json? @db.JsonB @map("overrides")
+
+  plan SubscriptionPlan @relation("SubscriptionPlan", fields: [planId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  scheduledPlan SubscriptionPlan? @relation("ScheduledPlan", fields: [scheduledPlanId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  payments SubscriptionPayment[]
+
+  @@unique([organizationId])
+  @@unique([organizationId, id])
+  @@map("subscriptions")
+}
+
+model SubscriptionPayment {
+  id             String @id @db.Uuid @map("id")
+  organizationId String @db.Uuid @map("organization_id")
+  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  subscriptionId String @db.Uuid @map("subscription_id")
+  method         String @map("method")
+  amount         BigInt @map("amount")
+  transactionRef String @map("transaction_ref")
+  proofObjectKey String @map("proof_object_key")
+  planId         String @db.Uuid @map("plan_id")
+  months         Int @map("months")
+  expectedAmount BigInt @map("expected_amount")
+  status         String @map("status")
+  reviewedBy     String? @db.Uuid @map("reviewed_by")
+  reviewedAt     DateTime? @db.Timestamptz(6) @map("reviewed_at")
+  rejectReason   String? @map("reject_reason")
+
+  subscription Subscription @relation(fields: [organizationId, subscriptionId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  plan SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([status, createdAt])
+  @@unique([organizationId, id])
+  @@map("subscription_payments")
+}
+
+model PlatformAdmin {
+  id                  String @id @db.Uuid @map("id")
+  userId              String @db.Uuid @map("user_id")
+  role                String @map("role")
+  totpSecretEncrypted String @map("totp_secret_encrypted")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@map("platform_admins")
+}
+
+model AuditLog {
+  id             String @id @db.Uuid @map("id")
+  organizationId String? @db.Uuid @map("organization_id")
+  actorType      String @map("actor_type")
+  actorId        String @db.Uuid @map("actor_id")
+  deviceId       String? @db.Uuid @map("device_id")
+  action         String @map("action")
+  entityType     String @map("entity_type")
+  entityId       String @db.Uuid @map("entity_id")
+  before         Json? @db.JsonB @map("before")
+  after          Json? @db.JsonB @map("after")
+  ip             String? @map("ip")
+  occurredAt     DateTime @db.Timestamptz(6) @map("occurred_at")
+  receivedAt     DateTime @db.Timestamptz(6) @map("received_at")
+  @@map("audit_logs")
+}
+
