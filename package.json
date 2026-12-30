@@ -33,7 +33,8 @@
     "onlyBuiltDependencies": [
       "esbuild",
       "@prisma/engines",
-      "prisma"
+      "prisma",
+      "@prisma/client"
     ]
   }
 }

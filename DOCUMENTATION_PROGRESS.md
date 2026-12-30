@@ -64,6 +64,16 @@ Started roadmap Phase 1 (foundations). Documentation edits were kept in place; n
 - **Docs clarified (ADR-52, 53, 54):** OFFLINE_ARCHITECTURE §3.1 arithmetic; API_SPECIFICATION §1.2 quantity/cost field mapping; DATABASE_SCHEMA §12 RLS expression/platform setting and §15 scope; DECISION_LOG §6.3; DEPLOYMENT §6 runtime role/grants; AGENTS.md current state and commands; MASTER_CONTEXT §5, §7, §8, §9.
 - **Verification:** `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass locally (Node 24.9.0, pnpm 10.34.10). `prisma validate` passes.
 
+## Implementation progress (2026-12-30)
+
+Phase 2 (identity, organization and devices) API implementation, work in progress. Docs were edited in place, nothing regenerated.
+
+- **Stack added to `apps/api`:** NestJS 11 (`@nestjs/common`, `core`, `platform-express`, `testing`), `@prisma/adapter-pg` + `pg`, `jose` (ES256), `@node-rs/argon2`, `cookie-parser`, `zod`, `supertest`, PGlite socket. Prisma 6.19.3 over PGlite's socket server lets integration tests run the real client and RLS as `pos_app`.
+- **API modules (`apps/api/src`):** `bootstrap.ts`/`main.ts` (prefix `/v1`, request id, RFC 9457 filter, JSON body limit), `PrismaService` (`tenant()` sets `app.org_id`, `platform()` sets `app.platform`, both transaction-local and under `SET LOCAL ROLE pos_app` in tests), `ChangeRecorder` (org head lock, one seq per transaction, `change_log` rows), `AuditService`, `EntitlementsService` (plans seeded from SUBSCRIPTION §2, 14-day PRO trial, `devices.max`/`staff.max`/`branches.max` enforcement online only), `SeedService` (32 permissions, 5 plans + features), `AuthService`/`AuthController` (register with Idempotency-Key, login with lockout, refresh rotation with reuse detection, logout, forgot/reset, invitation accept, device challenge/token, platform login with TOTP), `OrganizationsService`, `BranchesService`, `StaffService`, `RolesService`, `SettingsService`, `TaxRatesService`, `UnitsService`, `DevicesService` (register with atomic replacement, list, rename, revoke, restore, replace, heartbeat), `HealthController`.
+- **Tests:** `apps/api/test/harness.ts` boots the Nest app with an overridden config against PGlite (migration applied, `pos_app` created, socket server, real Prisma). `phase2-auth.test.ts` passes 10 tests: health, scenario A registration (roles, permissions, trial, sync head, change_log, audit), plan seeds, validation/duplicates, Idempotency-Key, login/refresh reuse/logout/lockout, password reset, invitations + expiry + `staff.max`.
+- **Docs:** ADR-55 added (cookie/CSRF names, dev token exposure, settings GET shape, device challenge for unknown ids, member ids in actor columns, initial `bootstrap_status=PENDING`); AGENTS.md and MASTER_CONTEXT.md updated.
+- **Verification:** `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass (api 14 tests: 10 Phase 2 auth + 4 migration; domain 64, validation 18, local-db 20).
+
 ## Important decisions
 docs/DECISION_LOG.md.
 

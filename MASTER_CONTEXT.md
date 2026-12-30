@@ -92,13 +92,16 @@ Implementation (roadmap Phase 1 foundations, 2026-12-29):
 - `packages/local-db`: Dexie `version(1)` (51 tables), UUIDv7, append-only migration registry, outbox helper with local-transaction guard.
 - `apps/api`: `prisma/schema.prisma` (71 models), `prisma/migrations/20261229000000_init/migration.sql` (CHECKs, special indexes, RLS, grants), PGlite migration/isolation tests.
 
+Phase 2 in progress (2026-12-30):
+- `apps/api/src`: NestJS API (auth, platform auth, organizations, branches, staff, roles/permissions, settings, tax rates, units, devices, entitlements, change recorder, audit, seed, health) with Prisma 6 + `@prisma/adapter-pg`, PGlite socket test harness (`apps/api/test/harness.ts`) and `phase2-auth.test.ts` (10 tests). ADR-55 records the implementation defaults (cookie/CSRF names, dev token exposure, settings list shape, unknown-device challenge). Remaining: org/branch/staff/roles/settings/tax/unit/device tests, two-tenant suite, scenarios AV/AY.
+
 ## 8. Remaining tasks
 
 No documentation files are missing. Before and during implementation:
 
 1. Product owner and specialists confirm the items in section 9.
 2. Compare with the original master prompt (section 1) and with any real repository (PROJECT_PLAN.md §1).
-3. Roadmap Phase 0 device and spike work is still open (IMPLEMENTATION_ROADMAP.md §5); Phase 1 foundations are in place and Phase 2 (identity, organization, devices API) is next.
+3. Roadmap Phase 0 device and spike work is still open (IMPLEMENTATION_ROADMAP.md §5). Phase 1 foundations are done; Phase 2 (identity, organization, devices API) is implemented in `apps/api/src` with auth tests passing — finish the remaining Phase 2 integration/two-tenant tests and scenarios AV/AY, then close the phase.
 
 ## 9. Decisions awaiting confirmation
 
