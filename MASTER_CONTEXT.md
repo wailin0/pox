@@ -100,6 +100,7 @@ Phases 2–9 MVP software implementation completed (2026-12-30):
 - `packages/ui`: Design System CSS tokens (`tokens.css`) and 16 accessible React 19 UI primitives with zero raw hex values. 20 tests pass.
 - `apps/web`: Complete offline-first React 19 + Vite + Workbox PWA (onboarding/bootstrap/demo mode, PIN lock, POS terminal, sales history/returns, catalog, inventory, customers/suppliers, cash sessions/purchases/expenses, local & cloud reports, sync/conflicts/quarantine/backup/settings). Builds with Workbox `sw.js`; 4 offline E2E service tests pass.
 - `apps/admin`: Platform operator console (TOTP login, manual payment verification approve/reject queue, tenant organizations overview, `en`/`my`). Builds cleanly; 9 tests pass.
+- Deployment (2026-12-30): Vercel projects `pos-api` (serverless NestJS via `apps/api/api/index.js`, region `sin1`, https://pos-api-roan-rho.vercel.app), `pos-web` (https://pos-web-two-bice.vercel.app) and `pos-admin` (https://pos-admin-hazel.vercel.app) with `/v1` rewrites to the API; Neon PostgreSQL (`ap-southeast-1`) migrated as owner with non-owner `pos_app` runtime role (RLS active), pooled `DATABASE_URL`, ES256 JWK env keys, `WEB_ORIGINS` set. Live registration/login/refresh verified. Configs: `apps/*/vercel.json`, docs/DEPLOYMENT.md §10. Caveat: Vercel function in-memory rate limiting/idempotency is per-instance; no mailer in production.
 
 ## 8. Remaining tasks
 

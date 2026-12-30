@@ -78,7 +78,24 @@ SSH keys only, no root login, firewall, automatic security updates, non-root con
 
 Nginx request body limit: 2 MB on the API. Object storage is private, with CORS limited to the app origin for signed `PUT` and `GET`. A scheduled job removes expired challenges, idempotency keys, bootstrap sessions and unattached uploads.
 
-## 10. Future AWS architecture
+## 10. Vercel deployment (hosted demo/pilot)
+
+Three Vercel projects deploy from this repository (`main`, Node 24, Singapore `sin1`):
+
+| Project | Root directory | Production URL |
+|---|---|---|
+| `pos-api` | `apps/api` | https://pos-api-roan-rho.vercel.app |
+| `pos-web` | `apps/web` | https://pos-web-two-bice.vercel.app |
+| `pos-admin` | `apps/admin` | https://pos-admin-hazel.vercel.app |
+
+- **API:** `apps/api/api/index.js` wraps the Nest app as a serverless function; all paths rewrite to it. The build runs `prisma generate` then `tsc`. `api/vercel.json` is the project configuration.
+- **Web and admin:** static Vite builds. Both rewrite `/v1/:path*` to the API origin so browser requests and the `pos_refresh` cookie stay same-origin; the SPA fallback serves `index.html`.
+- **Database:** Neon PostgreSQL (`ap-southeast-1`, Singapore). Migrations run as the owner role (`prisma migrate deploy` with the direct host); runtime uses the non-owner `pos_app` role over the pooled host (RLS applies). `pos_app` must exist before the migration runs (the migration grants it DML and revokes `audit_logs` UPDATE/DELETE when present).
+- **API environment (Production):** `DATABASE_URL` (pos_app pooled), `JWT_PRIVATE_JWK`, `JWT_PUBLIC_JWK`, `JWT_KID`, `WEB_ORIGINS` (`https://pos-web-two-bice.vercel.app,https://pos-admin-hazel.vercel.app`). `EXPOSE_DEV_TOKENS` stays unset (false). Deployment Protection is disabled on all three projects.
+- **Deploying:** `vercel deploy --prod --yes` from the repository root after `vercel link --project <name>` (the linked project's Root Directory selects the app).
+- **Caveats:** rate limiting and idempotency locks are per-instance in memory; serverless instances scale and cold-start (Neon compute also suspends when idle); no mailer, so password-reset/invitation tokens are unavailable in production; function timeout is 60 s. For production launch follow the VPS topology above.
+
+## 11. Future AWS architecture
 
 CloudFront and S3 (PWA) → ALB → ECS Fargate (API, at least 2 tasks) → RDS PostgreSQL Multi-AZ with point-in-time recovery → S3 for objects; SQS when a queue is justified; Secrets Manager; CloudWatch; WAF; infrastructure as code. Keep the app portable: containers, S3 API, plain PostgreSQL. Move when availability targets or load require it, keeping the same origin names.
 

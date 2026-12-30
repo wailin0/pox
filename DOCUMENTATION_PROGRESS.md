@@ -74,6 +74,17 @@ Completed all MVP software phases (Phases 2–9) across all 10 workspace package
 - **Frontend apps:** Added `@pos/web` (React 19 + Vite + Workbox offline-first POS PWA covering Phases 3–9 with demo mode; 4 E2E offline service tests) and `@pos/admin` (Platform Operator Console with TOTP login, payment verification queue, tenant organizations overview; 9 tests).
 - **Verification:** `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (216/216 tests across all 10 packages/apps), and `pnpm build` (including Vite + Workbox PWA builds) all pass.
 
+## Deployment (2026-12-30)
+
+Hosted demo/pilot on Vercel + Neon PostgreSQL:
+
+- **Database:** Neon PostgreSQL 18 (`ap-southeast-1`, Singapore). Created non-owner login role `pos_app` (`NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`), applied baseline migration as `neondb_owner` via `prisma migrate deploy` (72 tables, 62 RLS policies, grants applied; `audit_logs` append-only for `pos_app`). Runtime uses the pooled `pos_app` URL.
+- **Vercel projects:** `pos-api` (root `apps/api`, Node 24, `sin1`, serverless function `apps/api/api/index.js` wrapping NestJS, build runs `prisma generate` then `tsc`), `pos-web` (root `apps/web`, Vite + PWA), `pos-admin` (root `apps/admin`, Vite). Deployment Protection disabled on all three.
+- **URLs:** API https://pos-api-roan-rho.vercel.app, POS PWA https://pos-web-two-bice.vercel.app, admin console https://pos-admin-hazel.vercel.app. Web and admin rewrite `/v1/:path*` to the API origin; SPA fallback rewrites to `index.html`.
+- **Config:** `apps/api/vercel.json`, `apps/web/vercel.json`, `apps/admin/vercel.json`; API env vars `DATABASE_URL` (secret), `JWT_PRIVATE_JWK` (secret), `JWT_PUBLIC_JWK` (secret), `JWT_KID=prod-1`, `WEB_ORIGINS` set to the two frontend URLs; dev tokens disabled.
+- **Verified live:** `/v1/health/ping` (204 on API, web and admin), registration 201 (including seed/RBAC/trial), login 200, refresh 200 with CSRF + allowed Origin, refresh from disallowed Origin 403, SPA routes and `sw.js` serve.
+- **Docs:** DEPLOYMENT.md §10 added; AGENTS.md and MASTER_CONTEXT.md updated. Caveats: in-memory rate limiting/idempotency are per serverless instance; no mailer (production password-reset/invitation tokens not delivered); function max duration 60 s.
+
 ## Important decisions
 docs/DECISION_LOG.md.
 
@@ -84,7 +95,7 @@ MASTER_CONTEXT.md §9.
 Database integration tests run against PGlite (PostgreSQL-compatible WASM with `citext`, `pg_trgm`, and RLS as `pos_app`) rather than a running PostgreSQL server. Phase 0 physical hardware spikes (Android reference tablet, thermal printers, barcode scanner), native Burmese speaker review, and Phase 10 live 3-shop pilot remain operational pre-launch tasks.
 
 ## Last completed stage
-Roadmap Phases 1–9 MVP software implementation complete and verified (216/216 tests passing).
+Roadmap Phases 1–9 MVP software implementation complete and verified (216/216 tests passing); deployed to Vercel (API + web PWA + admin) with Neon PostgreSQL.
 
 ## Next task
-Owner confirmations (`MASTER_CONTEXT.md §9`), Phase 0 reference-device hardware spikes, and Phase 10 production deployment & pilot.
+Owner confirmations (`MASTER_CONTEXT.md §9`), Phase 0 reference-device hardware spikes, and Phase 10 production hardening & pilot (native copy review, WCAG audit, real-device benchmark, backup/restore drill, 3-shop pilot).
