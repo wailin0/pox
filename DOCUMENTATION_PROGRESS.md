@@ -1,6 +1,6 @@
 # Documentation Progress
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 ## Repository assessment
 The documentation handoff had no code and no Git repository. On 2026-12-29 a local repository was initialised on `main` (no remote yet) and roadmap Phase 1 foundations were added alongside the documents. See PROJECT_PLAN.md §1.
@@ -66,13 +66,13 @@ Started roadmap Phase 1 (foundations). Documentation edits were kept in place; n
 
 ## Implementation progress (2026-12-30)
 
-Phase 2 (identity, organization and devices) API implementation, work in progress. Docs were edited in place, nothing regenerated.
+Completed all MVP software phases (Phases 2–9) across all 10 workspace packages and apps:
 
-- **Stack added to `apps/api`:** NestJS 11 (`@nestjs/common`, `core`, `platform-express`, `testing`), `@prisma/adapter-pg` + `pg`, `jose` (ES256), `@node-rs/argon2`, `cookie-parser`, `zod`, `supertest`, PGlite socket. Prisma 6.19.3 over PGlite's socket server lets integration tests run the real client and RLS as `pos_app`.
-- **API modules (`apps/api/src`):** `bootstrap.ts`/`main.ts` (prefix `/v1`, request id, RFC 9457 filter, JSON body limit), `PrismaService` (`tenant()` sets `app.org_id`, `platform()` sets `app.platform`, both transaction-local and under `SET LOCAL ROLE pos_app` in tests), `ChangeRecorder` (org head lock, one seq per transaction, `change_log` rows), `AuditService`, `EntitlementsService` (plans seeded from SUBSCRIPTION §2, 14-day PRO trial, `devices.max`/`staff.max`/`branches.max` enforcement online only), `SeedService` (32 permissions, 5 plans + features), `AuthService`/`AuthController` (register with Idempotency-Key, login with lockout, refresh rotation with reuse detection, logout, forgot/reset, invitation accept, device challenge/token, platform login with TOTP), `OrganizationsService`, `BranchesService`, `StaffService`, `RolesService`, `SettingsService`, `TaxRatesService`, `UnitsService`, `DevicesService` (register with atomic replacement, list, rename, revoke, restore, replace, heartbeat), `HealthController`.
-- **Tests:** `apps/api/test/harness.ts` boots the Nest app with an overridden config against PGlite (migration applied, `pos_app` created, socket server, real Prisma). `phase2-auth.test.ts` passes 10 tests: health, scenario A registration (roles, permissions, trial, sync head, change_log, audit), plan seeds, validation/duplicates, Idempotency-Key, login/refresh reuse/logout/lockout, password reset, invitations + expiry + `staff.max`.
-- **Docs:** ADR-55 added (cookie/CSRF names, dev token exposure, settings GET shape, device challenge for unknown ids, member ids in actor columns, initial `bootstrap_status=PENDING`); AGENTS.md and MASTER_CONTEXT.md updated.
-- **Verification:** `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass (api 14 tests: 10 Phase 2 auth + 4 migration; domain 64, validation 18, local-db 20).
+- **Phase 2 closed (`apps/api`):** Added `phase2-org-devices.test.ts` (org, branch, staff, roles, settings/tax/units scenario AY, device lifecycle/heartbeat/atomic replacement scenario AV, platform TOTP auth) and `phase2-isolation.test.ts` (two-tenant isolation across every Phase 2 endpoint).
+- **Phases 4–9 backend (`apps/api/src`):** Added Sync Core (`sync/` with all 39 MVP operation handlers, field-by-field merge, C1–C11 conflict flags, idempotency, pull, resumable bootstrap, signed quarantine upload & owner review, recovery import, conflict resolution), Catalog & Images (`catalog/`), Customers & Suppliers (`parties/`), Fact Read endpoints & Expense Categories (`facts/`), Reports & Owner Dashboard (`reports/`), Audit Logs (`audit/audit.controller.ts`), and SaaS Subscriptions + Manual Payment Verification + Platform Operator APIs (`subscriptions/`). Added `phase4-sync.test.ts` and `phase5-9-api.test.ts` (28 API tests total passing on PGlite RLS as `pos_app`).
+- **Shared packages:** Added `@pos/i18n` (en/my catalogs across 10 namespaces, 985 keys/locale, Zawgyi detection/conversion, MMK/date/phone formatters; 17 tests), `@pos/printing` (58/80 mm escaped HTML, thermal text & ESC/POS formatters, iframe print adapter; 12 tests), `@pos/sync-engine` (client sync engine, Web Locks single-runner, batching/backoff, device crypto, push/pull/rebase/watermark, bootstrap, quarantine upload, AES-GCM backup export/import, offline PIN lockout/freshness/clock-rollback; 24 tests), and `@pos/ui` (Design System CSS tokens + 16 accessible React 19 primitives; 20 tests).
+- **Frontend apps:** Added `@pos/web` (React 19 + Vite + Workbox offline-first POS PWA covering Phases 3–9 with demo mode; 4 E2E offline service tests) and `@pos/admin` (Platform Operator Console with TOTP login, payment verification queue, tenant organizations overview; 9 tests).
+- **Verification:** `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (216/216 tests across all 10 packages/apps), and `pnpm build` (including Vite + Workbox PWA builds) all pass.
 
 ## Important decisions
 docs/DECISION_LOG.md.
@@ -81,10 +81,10 @@ docs/DECISION_LOG.md.
 MASTER_CONTEXT.md §9.
 
 ## Known limitations
-Greenfield assumption; nothing validated against real code or hardware; the original master prompt was not available. Docker/real PostgreSQL were not available in the implementation environment, so the initial migration and RLS are verified with PGlite (PostgreSQL-compatible WASM) rather than a running PostgreSQL server. Phase 0 device and browser spikes remain undone. No frontend or NestJS application modules exist yet.
+Database integration tests run against PGlite (PostgreSQL-compatible WASM with `citext`, `pg_trgm`, and RLS as `pos_app`) rather than a running PostgreSQL server. Phase 0 physical hardware spikes (Android reference tablet, thermal printers, barcode scanner), native Burmese speaker review, and Phase 10 live 3-shop pilot remain operational pre-launch tasks.
 
 ## Last completed stage
-Documentation completion review; roadmap Phase 1 foundations implemented (Phase 0 still open).
+Roadmap Phases 1–9 MVP software implementation complete and verified (216/216 tests passing).
 
 ## Next task
-Owner confirmations, roadmap Phase 0 spikes, then Phase 2 (identity, organization and devices API).
+Owner confirmations (`MASTER_CONTEXT.md §9`), Phase 0 reference-device hardware spikes, and Phase 10 production deployment & pilot.

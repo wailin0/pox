@@ -1,0 +1,11 @@
+{
+  "name": "POS Platform",
+  "short_name": "POS",
+  "description": "Offline-first retail Point of Sale for Myanmar shops",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3F5F5",
+  "theme_color": "#0B5D57",
+  "lang": "my",
+  "orientation": "any"
+}

@@ -4,10 +4,12 @@ import { PrismaService } from './prisma/prisma.service.js';
 import { SeedService } from './seed/seed.service.js';
 import { ChangeRecorder } from './change/change-recorder.service.js';
 import { AuditService } from './audit/audit.service.js';
+import { AuditController } from './audit/audit.controller.js';
 import { EntitlementsService } from './entitlements/entitlements.service.js';
 import { TokenService } from './auth/token.service.js';
 import { UserAuthGuard, PermissionsGuard } from './auth/user-auth.guard.js';
 import { DeviceAuthGuard } from './auth/device-auth.guard.js';
+import { PlatformAuthGuard } from './auth/platform-auth.guard.js';
 import { AuthService } from './auth/auth.service.js';
 import { DeviceAuthService } from './auth/device-auth.service.js';
 import { PlatformAuthService } from './auth/platform-auth.service.js';
@@ -31,6 +33,22 @@ import { UnitsController } from './units/units.controller.js';
 import { DevicesService } from './devices/devices.service.js';
 import { DevicesController, DeviceHeartbeatController } from './devices/devices.controller.js';
 import { HealthController } from './health/health.controller.js';
+import { SyncDispatcherService } from './sync/sync-dispatcher.service.js';
+import { SyncService } from './sync/sync.service.js';
+import { SyncController } from './sync/sync.controller.js';
+import { CatalogService } from './catalog/catalog.service.js';
+import { CatalogController } from './catalog/catalog.controller.js';
+import { PartiesService } from './parties/parties.service.js';
+import { PartiesController } from './parties/parties.controller.js';
+import { FactsService } from './facts/facts.service.js';
+import { FactsController } from './facts/facts.controller.js';
+import { ReportsService } from './reports/reports.service.js';
+import { ReportsController } from './reports/reports.controller.js';
+import { SubscriptionsService } from './subscriptions/subscriptions.service.js';
+import {
+  PlatformController,
+  SubscriptionsController,
+} from './subscriptions/subscriptions.controller.js';
 
 @Module({
   controllers: [
@@ -46,6 +64,14 @@ import { HealthController } from './health/health.controller.js';
     UnitsController,
     DevicesController,
     DeviceHeartbeatController,
+    SyncController,
+    CatalogController,
+    PartiesController,
+    FactsController,
+    ReportsController,
+    AuditController,
+    SubscriptionsController,
+    PlatformController,
   ],
   providers: [
     appConfigProvider,
@@ -58,6 +84,7 @@ import { HealthController } from './health/health.controller.js';
     UserAuthGuard,
     PermissionsGuard,
     DeviceAuthGuard,
+    PlatformAuthGuard,
     AuthService,
     DeviceAuthService,
     PlatformAuthService,
@@ -71,6 +98,13 @@ import { HealthController } from './health/health.controller.js';
     TaxRatesService,
     UnitsService,
     DevicesService,
+    SyncDispatcherService,
+    SyncService,
+    CatalogService,
+    PartiesService,
+    FactsService,
+    ReportsService,
+    SubscriptionsService,
   ],
 })
 export class AppModule {}

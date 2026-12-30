@@ -1,0 +1,83 @@
+{
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome back, {{name}}",
+    "todaySales": "Today's sales",
+    "todayTransactions": "Receipts today",
+    "averageBasket": "Average sale",
+    "grossProfit": "Gross profit",
+    "cashInDrawer": "Cash in drawer",
+    "receivables": "Customer receivables",
+    "payables": "Supplier payables",
+    "lowStockAlerts": "Low stock alerts",
+    "openConflicts": "Open conflicts",
+    "pendingSync": "Pending sync",
+    "quickActions": "Quick actions",
+    "offlineEstimatesNote": "Showing figures from data saved on this device. Connect to sync all branches."
+  },
+  "screen": {
+    "title": "Reports",
+    "dateRange": "Date range",
+    "branchFilter": "Branch",
+    "allBranches": "All branches",
+    "exportCsv": "Export CSV",
+    "printReport": "Print report",
+    "generatedAt": "Generated {{time}}",
+    "offlineDataNotice": "Offline report based on this device's local branch data.",
+    "serverDataNotice": "Consolidated report from synced server records."
+  },
+  "sales": {
+    "title": "Sales Summary",
+    "grossSales": "Gross sales",
+    "discounts": "Discounts",
+    "returns": "Returns",
+    "netSales": "Net sales",
+    "taxCollected": "Tax collected",
+    "totalReceipts": "Total receipts",
+    "byPaymentMethod": "By payment method",
+    "byHour": "By hour",
+    "byDay": "By day",
+    "byCashier": "By cashier",
+    "byCategory": "By category",
+    "topProducts": "Top selling products"
+  },
+  "inventory": {
+    "title": "Inventory Valuation",
+    "totalSkus": "Total SKUs",
+    "totalUnits": "Total units",
+    "stockValuation": "Stock value",
+    "lowStockItems": "Low stock items",
+    "negativeStockItems": "Negative stock items",
+    "movementSummary": "Movement summary"
+  },
+  "profit": {
+    "title": "Profit & Loss",
+    "revenue": "Net revenue",
+    "costOfGoods": "Cost of goods sold",
+    "grossProfit": "Gross profit",
+    "grossMargin": "Gross margin",
+    "expenses": "Operating expenses",
+    "netProfit": "Net profit"
+  },
+  "cash": {
+    "title": "Cash Drawer Report",
+    "sessionSummary": "Sessions summary",
+    "expectedVsCounted": "Expected vs. counted",
+    "totalVariance": "Total variance",
+    "cashInflows": "Cash inflows",
+    "cashOutflows": "Cash outflows"
+  },
+  "parties": {
+    "title": "Receivables & Payables",
+    "customerReceivables": "Customer receivables",
+    "supplierPayables": "Supplier payables",
+    "agingSummary": "Aging summary",
+    "topCustomers": "Top customers"
+  },
+  "tax": {
+    "title": "Tax Summary",
+    "taxableSales": "Taxable sales",
+    "taxCollected": "Tax collected",
+    "byTaxRate": "By tax rate"
+  }
+}

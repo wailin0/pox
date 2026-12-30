@@ -2,7 +2,7 @@
 
 Single entry point for a new person or session. Details live in `docs/`; where this summary and a document differ, the document wins.
 
-Last updated: 2026-12-29.
+Last updated: 2026-12-30.
 
 ## 1. Source of requirements
 
@@ -92,16 +92,22 @@ Implementation (roadmap Phase 1 foundations, 2026-12-29):
 - `packages/local-db`: Dexie `version(1)` (51 tables), UUIDv7, append-only migration registry, outbox helper with local-transaction guard.
 - `apps/api`: `prisma/schema.prisma` (71 models), `prisma/migrations/20261229000000_init/migration.sql` (CHECKs, special indexes, RLS, grants), PGlite migration/isolation tests.
 
-Phase 2 in progress (2026-12-30):
-- `apps/api/src`: NestJS API (auth, platform auth, organizations, branches, staff, roles/permissions, settings, tax rates, units, devices, entitlements, change recorder, audit, seed, health) with Prisma 6 + `@prisma/adapter-pg`, PGlite socket test harness (`apps/api/test/harness.ts`) and `phase2-auth.test.ts` (10 tests). ADR-55 records the implementation defaults (cookie/CSRF names, dev token exposure, settings list shape, unknown-device challenge). Remaining: org/branch/staff/roles/settings/tax/unit/device tests, two-tenant suite, scenarios AV/AY.
+Phases 2–9 MVP software implementation completed (2026-12-30):
+- `apps/api`: Complete NestJS 11 backend covering Phase 2 (identity, organizations, branches, staff, roles, settings, tax rates, units, devices, platform TOTP auth, two-tenant isolation + AV/AY), Phase 4–8 Sync Core (push with all 39 MVP operation handlers, field merge, C1–C11 conflict flags, pull, resumable bootstrap, signed quarantine upload & review, recovery import, conflict resolution), Catalog & Images (ADR-38), Customers & Suppliers, Fact Read endpoints & Expense Categories, Reports & Owner Dashboard, Audit Logs, and Phase 9 Subscriptions, Manual Payments & Platform Operator APIs. 28 integration/migration tests pass against PGlite RLS as `pos_app`.
+- `packages/sync-engine`: Client sync engine, Web Locks single-runner, batching/backoff, device key crypto & challenge renewal, push/pull/rebase/watermark overlay, resumable bootstrap, signed quarantine upload, AES-GCM encrypted backup export/import, offline PIN lockout/freshness/clock-rollback. 24 tests pass.
+- `packages/i18n`: `en` & `my` catalogs across all 10 namespaces (985 keys/locale, strict parity), MMK/date/phone formatting, Zawgyi detection/conversion & Burmese search normalization. 17 tests pass.
+- `packages/printing`: 58 mm & 80 mm escaped HTML, plain-text thermal & ESC/POS receipt formatters, browser iframe print adapter. 12 tests pass.
+- `packages/ui`: Design System CSS tokens (`tokens.css`) and 16 accessible React 19 UI primitives with zero raw hex values. 20 tests pass.
+- `apps/web`: Complete offline-first React 19 + Vite + Workbox PWA (onboarding/bootstrap/demo mode, PIN lock, POS terminal, sales history/returns, catalog, inventory, customers/suppliers, cash sessions/purchases/expenses, local & cloud reports, sync/conflicts/quarantine/backup/settings). Builds with Workbox `sw.js`; 4 offline E2E service tests pass.
+- `apps/admin`: Platform operator console (TOTP login, manual payment verification approve/reject queue, tenant organizations overview, `en`/`my`). Builds cleanly; 9 tests pass.
 
 ## 8. Remaining tasks
 
-No documentation files are missing. Before and during implementation:
+No documentation or MVP software packages are missing. Remaining operational/pilot gates before production launch:
 
-1. Product owner and specialists confirm the items in section 9.
-2. Compare with the original master prompt (section 1) and with any real repository (PROJECT_PLAN.md §1).
-3. Roadmap Phase 0 device and spike work is still open (IMPLEMENTATION_ROADMAP.md §5). Phase 1 foundations are done; Phase 2 (identity, organization, devices API) is implemented in `apps/api/src` with auth tests passing — finish the remaining Phase 2 integration/two-tenant tests and scenarios AV/AY, then close the phase.
+1. Product owner and specialists confirm the items in section 9 (Proposed ADRs, tax/receipt law, data residency).
+2. Complete Roadmap Phase 0 physical hardware spikes on the reference Android tablet, 58 mm / 80 mm printers, and barcode scanner.
+3. Complete Phase 10 production hardening: native Burmese copy review, WCAG 2.2 AA audit, 10k-variant / 50k-sale benchmark on target hardware, production VPS deployment, restore drill, and 2-week 3-shop pilot.
 
 ## 9. Decisions awaiting confirmation
 

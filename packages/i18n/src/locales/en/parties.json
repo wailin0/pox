@@ -1,0 +1,80 @@
+{
+  "customers": {
+    "title": "Customers",
+    "newCustomer": "New customer",
+    "editCustomer": "Edit customer",
+    "detail": "Customer profile",
+    "searchPlaceholder": "Search customer by name or phone…",
+    "empty": "No customers yet",
+    "balance": "Outstanding balance",
+    "totalCredit": "Total receivables",
+    "creditLimit": "Credit limit",
+    "availableCredit": "Available credit",
+    "overCreditLimit": "Exceeds credit limit",
+    "recordPayment": "Record payment",
+    "adjustBalance": "Adjust balance",
+    "openingBalance": "Opening balance",
+    "ledger": "Account ledger",
+    "salesHistory": "Sales history"
+  },
+  "suppliers": {
+    "title": "Suppliers",
+    "newSupplier": "New supplier",
+    "editSupplier": "Edit supplier",
+    "detail": "Supplier profile",
+    "searchPlaceholder": "Search supplier by name or phone…",
+    "empty": "No suppliers yet",
+    "balance": "Balance payable",
+    "totalPayable": "Total payables",
+    "recordPayment": "Record payment",
+    "adjustBalance": "Adjust balance",
+    "openingBalance": "Opening balance",
+    "ledger": "Account ledger",
+    "purchaseHistory": "Purchase history"
+  },
+  "fields": {
+    "name": "Name",
+    "phone": "Phone number",
+    "phoneHint": "e.g. 09-791234567 or +959791234567",
+    "email": "Email",
+    "address": "Address",
+    "township": "Township",
+    "city": "City",
+    "note": "Note",
+    "creditLimit": "Credit limit",
+    "openingBalance": "Opening balance",
+    "contactPerson": "Contact person"
+  },
+  "ledger": {
+    "date": "Date",
+    "type": "Type",
+    "reference": "Reference",
+    "debit": "Debit",
+    "credit": "Credit",
+    "runningBalance": "Balance",
+    "note": "Note"
+  },
+  "customerTxType": {
+    "SALE_CREDIT": "Credit sale",
+    "PAYMENT": "Payment received",
+    "RETURN_CREDIT": "Return credit",
+    "ADJUSTMENT": "Adjustment",
+    "OPENING": "Opening balance"
+  },
+  "supplierTxType": {
+    "PURCHASE": "Purchase",
+    "PAYMENT": "Payment made",
+    "ADJUSTMENT": "Adjustment",
+    "OPENING": "Opening balance"
+  },
+  "payment": {
+    "title": "Record Payment",
+    "amount": "Amount",
+    "method": "Payment method",
+    "reference": "Reference number",
+    "note": "Note",
+    "date": "Date",
+    "record": "Save payment",
+    "overpaymentWarning": "Amount exceeds current balance"
+  }
+}

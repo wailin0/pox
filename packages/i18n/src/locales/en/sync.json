@@ -1,0 +1,186 @@
+{
+  "state": {
+    "ACCESS_REMOVED": "Device access removed",
+    "AUTH_REQUIRED": "Sign in required to sync",
+    "SYNC_FAILED": "Sync failed",
+    "CONFLICT_DETECTED": "Conflicts need review",
+    "OFFLINE": "Offline",
+    "SYNCING": "Syncing…",
+    "PENDING_CHANGES": "Pending changes",
+    "SYNCED": "All synced",
+    "ONLINE": "Online"
+  },
+  "conflictType": {
+    "FIELD_CLASH": "Edit conflict",
+    "NEGATIVE_STOCK": "Negative stock",
+    "STOCKTAKE_OVERLAP": "Stocktake overlap",
+    "OVER_RETURN": "Over-return",
+    "OVER_RECEIPT": "Over-receipt",
+    "CREDIT_LIMIT_EXCEEDED": "Credit limit exceeded",
+    "ACTOR_NOT_PERMITTED": "Permission changed",
+    "CLOCK_SKEW": "Device clock skew",
+    "TOTAL_MISMATCH": "Total mismatch",
+    "DUPLICATE_BARCODE": "Duplicate barcode",
+    "DUPLICATE_SKU": "Duplicate SKU",
+    "POSSIBLE_DUPLICATE": "Possible duplicate",
+    "LATE_CASH_MOVEMENT": "Late cash movement",
+    "DISCOUNT_LIMIT_EXCEEDED": "Discount limit exceeded",
+    "ENTITLEMENT_EXCEEDED": "Plan limit exceeded"
+  },
+  "conflictDescription": {
+    "FIELD_CLASH": "The same record was modified on another device while offline. The server version was kept.",
+    "NEGATIVE_STOCK": "This offline sale or adjustment brought branch stock below zero.",
+    "STOCKTAKE_OVERLAP": "Stock movements were recorded while a stocktake count was in progress.",
+    "OVER_RETURN": "Returned quantity exceeded the remaining returnable quantity on the original sale.",
+    "OVER_RECEIPT": "Received quantity exceeded the ordered quantity on the purchase order.",
+    "CREDIT_LIMIT_EXCEEDED": "The customer's balance exceeded their credit limit.",
+    "ACTOR_NOT_PERMITTED": "The staff member's permissions were changed before this offline action synced.",
+    "CLOCK_SKEW": "The device clock differed noticeably from the server time when this action was recorded.",
+    "TOTAL_MISMATCH": "The recalculated total differed from the amount recorded on the device.",
+    "DUPLICATE_BARCODE": "This barcode is already assigned to another variant.",
+    "DUPLICATE_SKU": "This SKU is already assigned to another variant.",
+    "POSSIBLE_DUPLICATE": "A similar record was created around the same time and may be a duplicate.",
+    "LATE_CASH_MOVEMENT": "A cash movement arrived for a cash drawer session that was already closed.",
+    "DISCOUNT_LIMIT_EXCEEDED": "The discount applied exceeded the staff member's allowed discount limit.",
+    "ENTITLEMENT_EXCEEDED": "This action exceeded the organization's current subscription plan limit."
+  },
+  "conflictSeverity": {
+    "INFO": "Info",
+    "WARNING": "Warning",
+    "CRITICAL": "Critical"
+  },
+  "conflictStatus": {
+    "OPEN": "Open",
+    "RESOLVED": "Resolved",
+    "DISMISSED": "Dismissed"
+  },
+  "conflictResolution": {
+    "KEEP_SERVER": "Keep server value",
+    "APPLY_REFUSED": "Refuse offline change",
+    "ADJUSTED": "Corrected by adjustment",
+    "DISMISSED": "Dismissed"
+  },
+  "outboxStatus": {
+    "PENDING": "Pending",
+    "IN_FLIGHT": "Sending",
+    "ACKED": "Synced",
+    "BLOCKED": "Blocked",
+    "REJECTED": "Rejected",
+    "QUARANTINED": "Quarantined"
+  },
+  "syncResultStatus": {
+    "APPLIED": "Applied",
+    "APPLIED_WITH_CONFLICT": "Applied with conflict",
+    "DUPLICATE": "Already applied",
+    "BLOCKED": "Blocked",
+    "RETRY": "Retry later",
+    "NOT_PROCESSED": "Not processed",
+    "REJECTED": "Rejected"
+  },
+  "quarantineUploadStatus": {
+    "QUARANTINED": "Uploaded to quarantine",
+    "ALREADY_QUARANTINED": "Already in quarantine",
+    "ALREADY_APPLIED": "Already applied",
+    "DISCARDED": "Discarded",
+    "MISMATCH": "Device mismatch",
+    "INVALID": "Invalid operation"
+  },
+  "quarantineDecision": {
+    "PENDING": "Pending review",
+    "APPLIED": "Applied",
+    "DISCARDED": "Discarded"
+  },
+  "verificationStatus": {
+    "NOT_REQUIRED": "Not required",
+    "UNVERIFIED": "Unverified",
+    "CASHIER_CONFIRMED": "Cashier confirmed",
+    "GATEWAY_VERIFIED": "Gateway verified"
+  },
+  "bootstrapState": {
+    "NOT_STARTED": "Not started",
+    "IN_PROGRESS": "Downloading data…",
+    "VERIFYING": "Verifying local database…",
+    "READY": "Ready for offline use"
+  },
+  "center": {
+    "title": "Sync Center",
+    "subtitle": "Monitor offline queue, sync history, conflicts, and backups",
+    "syncNow": "Sync now",
+    "lastSynced": "Last synced {{time}}",
+    "neverSynced": "Never synced",
+    "pendingCount": "{{count}} pending",
+    "blockedCount": "{{count}} blocked",
+    "failedCount": "{{count}} failed",
+    "conflictCount": "{{count}} open conflicts",
+    "deviceStatus": "Device status",
+    "pullCursor": "Sync checkpoint"
+  },
+  "banner": {
+    "offlineMode": "Working offline — sales and changes are saved safely on this device.",
+    "reconnecting": "Reconnecting to server…",
+    "authExpired": "Your session expired. Sign in again to resume syncing.",
+    "reauthenticate": "Sign in to sync",
+    "accessRemoved": "This device's access has been revoked or replaced.",
+    "accessRemovedDetail": "Unsynced records on this device are preserved. Upload them to quarantine or export a backup before resetting.",
+    "pushOnlyNotice": "Push-only mode: this device can upload unsynced records, but cannot download new server data.",
+    "backupBeforeReset": "Export backup before clearing this device"
+  },
+  "outbox": {
+    "title": "Pending Outbox",
+    "empty": "No pending offline operations",
+    "operationId": "Operation ID",
+    "operationType": "Type",
+    "createdAt": "Recorded",
+    "attempts": "Attempts",
+    "lastError": "Last error",
+    "retryNow": "Retry now",
+    "exportDiagnostic": "Export diagnostic bundle"
+  },
+  "conflicts": {
+    "title": "Sync Conflicts",
+    "empty": "No open conflicts",
+    "openOnly": "Open only",
+    "review": "Review conflict",
+    "resolve": "Resolve",
+    "dismiss": "Dismiss",
+    "keepServer": "Keep server record",
+    "applyRefused": "Mark refused",
+    "markAdjusted": "Mark adjusted",
+    "resolutionNote": "Resolution note",
+    "detectedAt": "Detected",
+    "resolvedAt": "Resolved",
+    "deviceName": "Source device"
+  },
+  "quarantine": {
+    "title": "Quarantine Review",
+    "subtitle": "Review offline operations recovered from revoked or replaced devices",
+    "empty": "No quarantined operations awaiting review",
+    "uploadPending": "Upload pending operations",
+    "uploadAll": "Upload all to quarantine",
+    "decision": "Decision",
+    "applyOperation": "Approve & apply",
+    "discardOperation": "Discard operation",
+    "reviewNote": "Review note",
+    "revokedDeviceNotice": "This device was revoked, but you can safely upload its unsynced sales for manager review.",
+    "recoveredDataNotice": "Operations uploaded here will not affect reports until a manager approves them."
+  },
+  "backup": {
+    "title": "Local Backup & Recovery",
+    "exportBackup": "Export encrypted backup",
+    "importBackup": "Restore backup",
+    "encryptBackup": "Encrypt with passphrase",
+    "passphrase": "Backup passphrase",
+    "confirmPassphrase": "Confirm passphrase",
+    "exportSuccess": "Backup file saved successfully",
+    "importSuccess": "Backup restored successfully",
+    "lastBackup": "Last backup {{time}}"
+  },
+  "bootstrap": {
+    "title": "Setting up device",
+    "downloadingData": "Downloading branch catalog and data for offline use…",
+    "verifyingData": "Verifying downloaded records…",
+    "readyMessage": "This device is ready for offline sales.",
+    "failedMessage": "Initial data download could not complete.",
+    "retryBootstrap": "Retry download"
+  }
+}

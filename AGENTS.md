@@ -8,7 +8,11 @@ Instructions for any AI model or coding agent (Claude, Gemini, Codex, DeepSeek o
 
 A multi-tenant, offline-first Point of Sale SaaS for Myanmar retail. PWA first, desktop later. English and Burmese. MMK first.
 
-**Current state:** the documentation set is complete (24 files). Roadmap **Phase 1 foundations** are committed: pnpm/Turborepo workspace, `packages/domain`, `packages/validation`, `packages/local-db` and the `apps/api` Prisma schema + initial SQL migration (RLS, grants, CHECKs, tested on PGlite). **Phase 2 is in progress** in `apps/api/src`: a NestJS 11 API with Prisma 6 + `@prisma/adapter-pg`, RFC 9457 errors, request ids, Argon2id secrets, ES256 tokens, refresh-cookie rotation with CSRF, rate limiting, idempotency keys, tenant/platform transactions (`pos_app` + `set_config`), change recorder (`change_log`), audit log, plan seeding + entitlement enforcement, and modules for auth, platform auth, organizations, branches, staff/invitations, roles/permissions, settings, tax rates, units, devices (register/list/rename/revoke/restore/replace, challenge/token, heartbeat) and health. Integration tests run the real Nest app against PGlite over its PostgreSQL socket as `pos_app`; auth/registration/login/refresh/reset/invitations pass (10 tests). Still to do for Phase 2: org/branch/staff/roles/settings/tax/unit/device integration tests, the two-tenant suite covering every endpoint, scenarios AV/AY, then docs/commit. No `apps/web`, `apps/admin`, `sync-engine`, `ui`, `i18n`, `printing` or sync pull/push yet. Roadmap Phase 0 device/hardware work is still open.
+**Current state:** the documentation set is complete (24 files) and all **MVP software phases (Phases 1–9)** are implemented and passing CI checks (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm format:check` — 216 tests across 10 workspace packages/apps):
+- **Shared packages:** `packages/domain`, `packages/validation`, `packages/local-db`, `packages/sync-engine`, `packages/i18n` (en & my catalogs, Zawgyi/Unicode, MMK/date/phone formatters), `packages/printing` (58 mm / 80 mm HTML, thermal text & ESC/POS formatter), `packages/ui` (design-system CSS tokens & accessible React 19 primitives).
+- **Backend (`apps/api`):** NestJS 11 + Prisma 6 + `@prisma/adapter-pg` with RLS (`pos_app`), auth/platform TOTP auth, organizations, branches, staff/invitations, roles/permissions, settings, tax rates, units, devices, full Sync Core (push with all 39 MVP operation handlers, idempotency, field merge, C1–C11 conflict detection, pull, resumable bootstrap, signed quarantine upload & owner review, recovery import, conflict resolution), catalog/images, customers & suppliers, fact reads & expense categories, all 10 reports + owner dashboard, audit logs, and Phase 9 SaaS subscriptions + manual payment verification + platform operator endpoints.
+- **Frontends:** `apps/web` (React 19 + Vite + Workbox offline-first POS PWA covering onboarding/bootstrap, offline PIN lock/freshness/clock-rollback, POS terminal, sales history/returns, catalog, inventory, parties, cash sessions/purchases/expenses, local & cloud reports, sync/conflicts/quarantine/backup/settings, plus instant offline demo mode) and `apps/admin` (Platform Operator Console with TOTP login, manual payment verification queue, and organizations view).
+- **Remaining non-software / operational gates:** Phase 0 physical hardware spikes (reference Android tablet, 58/80 mm thermal printers, barcode scanner), owner confirmations of `Proposed` ADRs (`MASTER_CONTEXT.md §9`), and Phase 10 production deployment, native Burmese copy review, and 2-week 3-shop pilot.
 
 ## Read before working
 
@@ -58,7 +62,9 @@ pnpm typecheck               # tsc across packages (needs package builds first)
 pnpm test                    # vitest across packages
 pnpm build                   # tsc builds to dist/
 pnpm format:check            # prettier check
-pnpm --filter @pos/domain test        # one package: @pos/domain, @pos/validation, @pos/local-db, @pos/api
+pnpm --filter @pos/domain test        # one package: @pos/domain, @pos/validation, @pos/local-db, @pos/sync-engine, @pos/i18n, @pos/printing, @pos/ui, @pos/api, @pos/web, @pos/admin
+pnpm --filter @pos/web dev            # run offline-first POS PWA (port 5173)
+pnpm --filter @pos/admin dev          # run platform operator console (port 5174)
 DATABASE_URL=postgresql://u:p@localhost:5432/db pnpm --filter @pos/api prisma:validate
 ```
 

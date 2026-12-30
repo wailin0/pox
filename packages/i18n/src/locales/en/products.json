@@ -1,0 +1,90 @@
+{
+  "screen": {
+    "title": "Products",
+    "subtitle": "Manage catalog items, variants, categories, and pricing",
+    "newProduct": "New product",
+    "editProduct": "Edit product",
+    "productDetail": "Product details",
+    "searchPlaceholder": "Search by product name, Burmese name, SKU, or barcode…",
+    "allCategories": "All categories",
+    "showInactive": "Show inactive",
+    "empty": "No products added yet"
+  },
+  "fields": {
+    "name": "Product name",
+    "nameAlt": "Alternate name (Burmese / English)",
+    "sku": "SKU",
+    "barcode": "Barcode",
+    "category": "Category",
+    "unit": "Unit",
+    "description": "Description",
+    "trackInventory": "Track inventory",
+    "allowNegativeStock": "Allow negative stock",
+    "taxRate": "Tax rate",
+    "active": "Active",
+    "images": "Images"
+  },
+  "pricing": {
+    "title": "Pricing",
+    "costPrice": "Cost price",
+    "retailPrice": "Retail price",
+    "wholesalePrice": "Wholesale price",
+    "minWholesaleQty": "Min wholesale qty",
+    "margin": "Margin",
+    "taxInclusive": "Tax inclusive",
+    "taxExclusive": "Tax exclusive"
+  },
+  "variants": {
+    "title": "Variants",
+    "addVariant": "Add variant",
+    "editVariant": "Edit variant",
+    "removeVariant": "Remove variant",
+    "optionName": "Option name",
+    "optionValue": "Option value",
+    "defaultVariant": "Default variant",
+    "skuPlaceholder": "e.g. COF-3IN1-30",
+    "barcodePlaceholder": "Scan or enter barcode",
+    "generateBarcode": "Generate barcode",
+    "lastVariantNotice": "A product must keep at least one active variant."
+  },
+  "categories": {
+    "title": "Categories",
+    "newCategory": "New category",
+    "editCategory": "Edit category",
+    "parentCategory": "Parent category",
+    "noParent": "Top-level category",
+    "name": "Category name",
+    "nameAlt": "Alternate name",
+    "sortOrder": "Sort order",
+    "empty": "No categories yet"
+  },
+  "units": {
+    "title": "Units of Measure",
+    "newUnit": "New unit",
+    "editUnit": "Edit unit",
+    "name": "Unit name",
+    "symbol": "Symbol",
+    "allowDecimal": "Allow decimal quantities",
+    "precision": "Decimal places"
+  },
+  "images": {
+    "title": "Product Images",
+    "upload": "Upload image",
+    "remove": "Remove image",
+    "setPrimary": "Set as primary",
+    "maxImagesNotice": "Maximum {{max}} images per product."
+  },
+  "importExport": {
+    "importCsv": "Import CSV",
+    "exportCsv": "Export CSV",
+    "downloadTemplate": "Download template",
+    "zawgyiDetectedNotice": "Zawgyi text was detected in your file. Review the Unicode conversion before saving.",
+    "convertToUnicode": "Convert to Unicode"
+  },
+  "status": {
+    "inStock": "In stock",
+    "lowStock": "Low stock",
+    "outOfStock": "Out of stock",
+    "untracked": "Not tracked"
+  }
+}

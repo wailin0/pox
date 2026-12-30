@@ -1,0 +1,190 @@
+{
+  "screen": {
+    "title": "Settings",
+    "subtitle": "Configure organization, branches, staff, devices, receipts, and subscription",
+    "general": "General",
+    "branches": "Branches",
+    "staff": "Staff & Invitations",
+    "roles": "Roles & Permissions",
+    "taxRates": "Tax Rates",
+    "devices": "Devices",
+    "receipts": "Receipts",
+    "printing": "Printing",
+    "subscription": "Subscription",
+    "account": "Account",
+    "platformAdmin": "Platform Admin"
+  },
+  "organization": {
+    "title": "Organization Profile",
+    "name": "Business name",
+    "legalName": "Legal name",
+    "phone": "Phone number",
+    "email": "Email",
+    "address": "Address",
+    "currency": "Currency",
+    "timezone": "Time zone",
+    "defaultLanguage": "Default language",
+    "saveSuccess": "Organization settings saved"
+  },
+  "branches": {
+    "title": "Branches",
+    "newBranch": "New branch",
+    "editBranch": "Edit branch",
+    "name": "Branch name",
+    "code": "Branch code",
+    "phone": "Phone",
+    "address": "Address",
+    "timezone": "Branch time zone",
+    "active": "Active",
+    "defaultBranch": "Default branch",
+    "activeDevicesCount": "{{count}} active devices"
+  },
+  "staff": {
+    "title": "Staff Members",
+    "inviteMember": "Invite staff",
+    "editMember": "Edit staff member",
+    "name": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "role": "Role",
+    "branches": "Assigned branches",
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "REMOVED": "Removed"
+    },
+    "invitations": "Invitations",
+    "pendingInvitations": "Pending invitations",
+    "resendInvite": "Resend invite",
+    "revokeInvite": "Cancel invite",
+    "acceptInvite": "Accept invitation",
+    "pinSetup": "Cashier PIN",
+    "setPin": "Set PIN",
+    "changePin": "Change PIN"
+  },
+  "roles": {
+    "title": "Roles & Permissions",
+    "newRole": "New role",
+    "editRole": "Edit role",
+    "name": "Role name",
+    "description": "Description",
+    "permissions": "Permissions",
+    "systemRoleBadge": "System role",
+    "customRoleBadge": "Custom role",
+    "maxDiscountBp": "Max discount limit (%)",
+    "memberCount": "{{count}} members"
+  },
+  "taxRates": {
+    "title": "Tax Rates",
+    "newTaxRate": "New tax rate",
+    "editTaxRate": "Edit tax rate",
+    "name": "Tax name",
+    "ratePercent": "Rate (%)",
+    "inclusive": "Price includes tax",
+    "isDefault": "Default tax rate",
+    "active": "Active"
+  },
+  "devices": {
+    "title": "Registered Devices",
+    "registerDevice": "Register this device",
+    "deviceName": "Device name",
+    "branch": "Branch",
+    "status": {
+      "ACTIVE": "Active",
+      "REVOKED": "Revoked",
+      "REPLACED": "Replaced"
+    },
+    "accessMode": {
+      "FULL": "Full access",
+      "PUSH_ONLY": "Push only"
+    },
+    "lastSeen": "Last seen",
+    "appVersion": "App version",
+    "rename": "Rename device",
+    "revoke": "Revoke access",
+    "restore": "Restore device",
+    "replace": "Replace device",
+    "revokeWarning": "Revoking this device stops new server sync. Any unsynced offline data remains safe on the device for quarantine upload.",
+    "currentDeviceBadge": "This device"
+  },
+  "receipts": {
+    "title": "Receipt & Printer Settings",
+    "headerText": "Receipt header",
+    "footerText": "Receipt footer",
+    "showLogo": "Show business logo",
+    "showTaxBreakdown": "Show tax breakdown",
+    "showCustomerBalance": "Show customer balance",
+    "receiptLanguage": "Receipt language",
+    "paperWidth": "Paper width",
+    "mm58": "58mm thermal",
+    "mm80": "80mm thermal",
+    "autoPrint": "Print automatically after sale",
+    "testPrint": "Print test receipt"
+  },
+  "subscription": {
+    "title": "Subscription & Billing",
+    "currentPlan": "Current plan",
+    "status": {
+      "TRIALING": "Free trial",
+      "ACTIVE": "Active",
+      "GRACE": "Grace period",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Cancelled"
+    },
+    "trialEndsAt": "Trial ends {{date}}",
+    "expiresAt": "Renews / expires {{date}}",
+    "graceEndsAt": "Grace period ends {{date}}",
+    "limits": "Plan usage",
+    "branchesUsed": "{{used}} / {{limit}} branches",
+    "devicesUsed": "{{used}} / {{limit}} devices",
+    "membersUsed": "{{used}} / {{limit}} staff",
+    "upgradePlan": "Change plan",
+    "submitPayment": "Submit payment proof",
+    "paymentMethod": {
+      "KBZPAY": "KBZPay",
+      "WAVEPAY": "WavePay",
+      "BANK_TRANSFER": "Bank Transfer"
+    },
+    "paymentReference": "Transfer reference #",
+    "paymentProof": "Payment screenshot",
+    "paymentStatus": {
+      "PENDING_REVIEW": "Pending review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "paymentHistory": "Payment history",
+    "offlineNotice": "Subscription changes require an online connection."
+  },
+  "account": {
+    "title": "Account & Preferences",
+    "profile": "Profile",
+    "languagePreference": "Interface language",
+    "burmeseDigits": "Display Burmese numerals (၀–၉)",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "register": "Create organization account",
+    "forgotPassword": "Forgot password?",
+    "resetPassword": "Reset password",
+    "verifyPin": "Enter cashier PIN",
+    "lockScreen": "Lock POS",
+    "switchCashier": "Switch cashier"
+  },
+  "admin": {
+    "title": "Platform Administration",
+    "tenants": "Organizations",
+    "tenantDetail": "Organization details",
+    "plans": "Subscription plans",
+    "subscriptions": "Subscriptions",
+    "paymentReviews": "Payment reviews",
+    "approvePayment": "Approve payment",
+    "rejectPayment": "Reject payment",
+    "auditLogs": "Audit logs",
+    "platformHealth": "System health",
+    "suspendOrg": "Suspend organization",
+    "reactivateOrg": "Reactivate organization"
+  }
+}

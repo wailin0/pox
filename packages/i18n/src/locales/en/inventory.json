@@ -1,0 +1,91 @@
+{
+  "screen": {
+    "title": "Inventory",
+    "subtitle": "Monitor branch stock levels, movements, adjustments, and counts",
+    "stockLevels": "Stock levels",
+    "movements": "Movements",
+    "adjustments": "Adjustments",
+    "stocktakes": "Stocktakes",
+    "transfers": "Transfers",
+    "lowStockOnly": "Low stock only",
+    "searchPlaceholder": "Search item name, SKU, or barcode…",
+    "empty": "No inventory items yet"
+  },
+  "levels": {
+    "onHand": "On hand",
+    "reserved": "Reserved",
+    "available": "Available",
+    "reorderPoint": "Reorder point",
+    "valuation": "Valuation",
+    "lastMovement": "Last movement",
+    "negativeStockBadge": "Negative stock",
+    "lowStockBadge": "Low stock"
+  },
+  "movement": {
+    "title": "Stock Movements",
+    "type": "Movement type",
+    "quantity": "Quantity",
+    "balanceAfter": "Balance after",
+    "unitCost": "Unit cost",
+    "reference": "Reference",
+    "reason": "Reason",
+    "actor": "Recorded by",
+    "date": "Date"
+  },
+  "movementType": {
+    "OPENING": "Opening stock",
+    "SALE": "Sale",
+    "SALE_RETURN": "Sale return",
+    "PURCHASE_RECEIPT": "Purchase receipt",
+    "ADJUSTMENT": "Adjustment",
+    "DAMAGE": "Damage",
+    "EXPIRY": "Expiry",
+    "STOCKTAKE": "Stocktake",
+    "TRANSFER_OUT": "Transfer out",
+    "TRANSFER_IN": "Transfer in"
+  },
+  "adjustment": {
+    "title": "Stock Adjustment",
+    "newAdjustment": "New adjustment",
+    "reasonCode": "Reason",
+    "quantityDelta": "Quantity change",
+    "newQuantity": "New quantity",
+    "note": "Note",
+    "submit": "Record adjustment",
+    "savedOffline": "Adjustment recorded offline and queued to sync"
+  },
+  "adjustmentReason": {
+    "OPENING": "Opening stock",
+    "STOCKTAKE": "Stocktake count",
+    "DAMAGE": "Damaged goods",
+    "EXPIRY": "Expired goods",
+    "CORRECTION": "Stock correction"
+  },
+  "stocktake": {
+    "title": "Stocktake",
+    "newStocktake": "Start stocktake",
+    "inProgress": "Count in progress",
+    "countedQty": "Counted qty",
+    "expectedQty": "Expected qty",
+    "variance": "Variance",
+    "submitCount": "Save count",
+    "completeStocktake": "Complete stocktake",
+    "overlapWarning": "Stock movements occurred during this stocktake and will be reviewed on sync"
+  },
+  "transfer": {
+    "title": "Stock Transfers",
+    "newTransfer": "New transfer",
+    "fromBranch": "From branch",
+    "toBranch": "To branch",
+    "sendTransfer": "Send transfer",
+    "receiveTransfer": "Receive transfer",
+    "cancelTransfer": "Cancel transfer",
+    "status": {
+      "DRAFT": "Draft",
+      "SENT": "In transit",
+      "RECEIVED": "Received",
+      "CANCELLED": "Cancelled"
+    },
+    "onlineOnlyNotice": "Inter-branch stock transfers require an online connection."
+  }
+}
